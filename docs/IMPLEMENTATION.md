@@ -6,6 +6,14 @@
 
 ## 1. 專案概觀
 
+### Windows 工具列標題列
+
+`window_chrome.py` 僅在 Windows Qt 平台啟用，讓主工具列兼任標題列。左側在 42 × 42 的固定區域內置中顯示 32 × 32 的應用程式圖示，上下各保留 5px 邊距；右側固定放設定、最小化、最大化／還原與關閉鈕。視窗按鈕使用 [Microsoft 標題列設計指南](https://learn.microsoft.com/en-us/windows/apps/design/basics/titlebar-design)指定的 Segoe Fluent Icons 符號（Windows 10 使用 Segoe MDL2 Assets），採平面背景與關閉鈕紅色懸停樣式。工具列空白處交由原生 `HTCAPTION` 處理拖曳、雙按與系統選單，圖示回報 `HTSYSMENU`；視窗標題仍供工作列與 Alt+Tab 使用。
+
+Windows 工具列啟用 `OverflowToolBar.enable_group_panel()`：寬度不足時整組收合，透過 `>>` 開啟面板，每個隱藏群組顯示為一列工具按鈕。「縮放比例＋滑桿」與「閱讀工具」分成獨立群組，避免綁成過大的群組而留下大片空白。面板共用原有 QAction 與下拉選單，縮放滑桿雙向同步；圖示、設定與視窗按鈕不會收入面板。
+
+主視窗 `nativeEvent()` 攔截 `WM_NCCALCSIZE`，經 `DefWindowProcW` 保留左右與底部原生邊框，只收回標題列；最大化時補回上緣縮放邊框，避免裁切內容。`WM_NCHITTEST` 依 DPI 處理邊角縮放與有號螢幕座標，最大化鈕回傳 `HTMAXBUTTON`，並將非客戶區滑鼠移動交回系統以支援 Windows 11 貼齊版面。關閉鈕沿用既有未儲存確認流程。macOS、Linux 與 offscreen 測試平台維持系統標題列。
+
 主視窗拖放接受本機 PDF 與資料夾。PDF 直接交給 `load_pdfs()`；資料夾透過共用 `_choose_pdfs_in()` 以該路徑開啟 Qt 多檔 PDF 選檔框。內部頁面重排的拖放 MIME 仍由 `PageGrid` 與 `PageCard` 單獨處理。
 
 ### 系統開檔與檔案關聯

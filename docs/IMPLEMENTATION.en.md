@@ -6,6 +6,14 @@ This guide describes RePDF's current architecture, data flow, design decisions, 
 
 ## 1. Project overview
 
+### Windows toolbar title bar
+
+`window_chrome.py` runs only with the Windows Qt platform. The main toolbar replaces the title bar. A 32 × 32 application icon is centered in a fixed 42 × 42 area on the left, leaving 5px above and below; settings and caption controls stay fixed on the right. Caption buttons use the Segoe Fluent Icons glyphs specified by [Microsoft's title bar design guide](https://learn.microsoft.com/en-us/windows/apps/design/basics/titlebar-design), falling back to Segoe MDL2 Assets on Windows 10, with flat backgrounds and a red close-button hover state. Empty toolbar space reports native `HTCAPTION` for dragging, double click and the system menu; the application icon reports `HTSYSMENU`. The window title remains available to the taskbar and Alt+Tab.
+
+The Windows toolbar calls `OverflowToolBar.enable_group_panel()`. Groups overflow together at section boundaries; `>>` opens a panel with one toolbar row per hidden group. The zoom percentage and slider form a separate group from the reading tools, preventing a large combined group from overflowing while leaving substantial unused space. Rows share the original actions and menus, with two-way slider synchronization. The application icon, settings and caption buttons stay outside overflow.
+
+The main window delegates `nativeEvent()` to this controller. `WM_NCCALCSIZE` calls `DefWindowProcW` to retain native side and bottom borders while reclaiming the caption; maximized windows retain a top resize-frame inset to avoid clipping. DPI-aware `WM_NCHITTEST` handles resize edges, signed screen coordinates and `HTMAXBUTTON`. Non-client mouse movement over maximize is passed to Windows for Snap Layouts. Closing uses the existing unsaved-change confirmation. macOS, Linux and offscreen tests retain their existing title bars.
+
 The main window accepts dropped local PDFs and folders. PDFs go directly to `load_pdfs()`; folders open the Qt multi-file PDF picker at their path through `_choose_pdfs_in()`. Internal page-reorder drag MIME remains handled by `PageGrid` and `PageCard`.
 
 ### Desktop file opening and associations

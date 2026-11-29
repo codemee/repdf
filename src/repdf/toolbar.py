@@ -48,6 +48,7 @@ class OverflowToolBar(QToolBar):
         self._sections = {}
         self._section_buttons = {}
         self._layout_sentinel = None
+        self._group_panel = False
         self.overflow_button.setMenu(self.overflow_menu)
         self.overflow_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.overflow_menu.aboutToShow.connect(self._populate_overflow)
@@ -70,7 +71,7 @@ class OverflowToolBar(QToolBar):
         ):
             QTimer.singleShot(0, self._position_overflow)
         if watched is self.overflow_button and event.type() == QEvent.Type.PaletteChange:
-            self.overflow_button.setIcon(toolbar_icon("more"))
+            self.overflow_button.setIcon(toolbar_icon('overflow' if self._group_panel else 'more'))
         return super().eventFilter(watched, event)
 
     def _position_overflow(self):
@@ -81,9 +82,14 @@ class OverflowToolBar(QToolBar):
         self.overflow_button.raise_()
 
     def _configure_overflow(self):
-        self.overflow_button.setIcon(toolbar_icon("more"))
+        self.overflow_button.setIcon(toolbar_icon('overflow' if self._group_panel else 'more'))
         self.overflow_button.setMenu(self.overflow_menu)
         self.overflow_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+
+    def enable_group_panel(self):
+        """Show overflow as rows of toolbar groups, retaining their controls."""
+        self._group_panel = True
+        self._configure_overflow()
 
     def add_overflow_controls(self, widget, controls):
         self._sized_widgets.add(widget)
@@ -241,6 +247,10 @@ class OverflowToolBar(QToolBar):
         for action in self.actions():
             widget = super().widgetForAction(action)
             if action.isVisible() and widget is not None and not widget.isVisible():
+                if self._group_panel:
+                    if action is not self._layout_sentinel and not action.isSeparator():
+                        self._append_panel_group(self._sections.get(action, (action,)))
+                    continue
                 if action in self._sections and self.overflow_menu.actions() and not self.overflow_menu.actions()[-1].isSeparator():
                     self.overflow_menu.addSeparator()
                 for tool in self._sections.get(action, (action,)):
@@ -248,6 +258,70 @@ class OverflowToolBar(QToolBar):
         actions = self.overflow_menu.actions()
         if actions and actions[-1].isSeparator():
             self.overflow_menu.removeAction(actions[-1])
+
+    def _panel_button(self, action, parent):
+        button = QToolButton(parent)
+        button.setDefaultAction(action)
+        button.setIconSize(self.iconSize())
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setFixedSize(34, 34)
+        source = self.widgetForAction(action)
+        if source is not None:
+            button.setMinimumSize(source.minimumSize())
+            button.setMaximumSize(source.maximumSize())
+        button.setProperty('stateButton', action.isCheckable())
+        button.clicked.connect(self.overflow_menu.close)
+        return button
+
+    def _panel_menu_button(self, menu, parent, *, arrow=False):
+        button = QToolButton(parent)
+        button.setIcon(toolbar_icon('chevron_down' if arrow else 'more'))
+        button.setIconSize(QSize(12, 12) if arrow else self.iconSize())
+        button.setFixedSize(14 if arrow else 34, 34)
+        button.setMenu(menu)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setToolTip(menu.title())
+        button.setAccessibleName(menu.title())
+        button.setStyleSheet(('QToolButton { border: none; padding: 0; } ' if arrow else '')
+                            + 'QToolButton::menu-indicator { image: none; }')
+        return button
+
+    def _append_panel_group(self, actions):
+        row = QWidget()
+        row.setObjectName('overflowToolGroup')
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(4)
+        for action in actions:
+            if not action.isVisible() or action.isSeparator():
+                continue
+            if action in self._overflow_controls:
+                controls = self._control_row(self._overflow_controls[action], menu=row)
+                layout.addWidget(controls.defaultWidget())
+                # QWidgetAction hides its default widget until it is requested
+                # by a menu; here it lives directly inside our group layout.
+                controls.defaultWidget().show()
+            elif action in self._action_groups:
+                primary, menu = self._action_groups[action]
+                group = QWidget(row)
+                pair = QHBoxLayout(group)
+                pair.setContentsMargins(0, 0, 0, 0)
+                pair.setSpacing(2)
+                pair.addWidget(self._panel_button(primary, group))
+                pair.addWidget(self._panel_menu_button(menu, group, arrow=True))
+                layout.addWidget(group)
+            elif action in self._menu_buttons:
+                menu, _ = self._menu_buttons[action]
+                layout.addWidget(self._panel_menu_button(menu, row))
+            elif not isinstance(action, QWidgetAction):
+                layout.addWidget(self._panel_button(action, row))
+        if layout.count():
+            layout.addStretch()
+            container = QWidgetAction(self.overflow_menu)
+            container.setDefaultWidget(row)
+            self.overflow_menu.addAction(container)
+        else:
+            row.deleteLater()
 
     def _append_overflow_tool(self, action):
         if not action.isVisible():

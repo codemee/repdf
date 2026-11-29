@@ -511,6 +511,8 @@ class MainWindow(QMainWindow):
             help_menu = self.menuBar().addMenu(tr('說明'))
             help_menu.addAction(self.about_action)
         self._windows_system_menu = WindowsSystemMenu(self)
+        from repdf.window_chrome import WindowsChrome
+        self._windows_chrome = WindowsChrome(self)
         try:
             saved = json.loads(self.settings.value('ui/workspace', '{}'))
             if isinstance(saved, dict) and saved.get('tree'):
@@ -538,6 +540,11 @@ class MainWindow(QMainWindow):
             menu.refresh()
 
     def nativeEvent(self, event_type, message):
+        chrome = getattr(self, '_windows_chrome', None)
+        if chrome is not None:
+            result = chrome.native_event(event_type, message)
+            if result is not None:
+                return True, result
         menu = getattr(self, '_windows_system_menu', None)
         if menu is not None and menu.native_event(event_type, message):
             return True, 0
@@ -991,6 +998,7 @@ class MainWindow(QMainWindow):
             Qt.ToolButtonStyle.ToolButtonTextOnly
         )
         self.toolbar.add_overflow_controls(self.zoom_slider, (self.zoom_slider,))
+        self.toolbar.addSeparator()
         self.fit_action = QAction("Fit", self)
         self.fit_action.setCheckable(True)
         self.fit_action.setToolTip(tr("Fit：將目前單頁等比例縮放至預覽區，視窗調整時自動適應"))

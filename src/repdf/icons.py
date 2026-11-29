@@ -118,6 +118,9 @@ def toolbar_icon(kind: str) -> QIcon:
                                             QPointF(4, 17), QPointF(4, 3)]))
             painter.drawLine(8, 8, 17, 8)
             painter.drawLine(8, 12, 15, 12)
+        elif kind == 'overflow':
+            for x in (5, 13):
+                painter.drawPolyline(QPolygonF([QPointF(x, 6), QPointF(x + 6, 12), QPointF(x, 18)]))
         elif kind in ('chevron_down', 'chevron_up'):
             pen = painter.pen()
             pen.setWidthF(2)

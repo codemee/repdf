@@ -469,8 +469,11 @@ def test_pdf_loads_and_renders_page_previews(qtbot, tmp_path: Path) -> None:
     doc = window.current_document()
 
     qtbot.waitUntil(lambda: len(doc.page_cards) == 2, timeout=5_000)
+    # Assert the 100% rendering scale independently of the initial Fit timer.
+    doc.set_zoom(100)
     qtbot.waitUntil(
-        lambda: all(not card.preview.pixmap().isNull() for card in doc.page_cards),
+        lambda: all(not card.preview.pixmap().isNull() for card in doc.page_cards)
+        and doc.page_cards[0].preview.pixmap().width() == 400,
         timeout=10_000,
     )
     assert window.windowTitle() == f"RePDF {__version__}"
@@ -946,7 +949,8 @@ def test_page_output_group_does_not_clip_labels_when_resized(qtbot, monkeypatch)
             (window.search_action, window.bookmark_action, window.annotation_action, window.annotation_tools_action),
             (window.copy_text_action, window.region_ocr_action, window.extract_image_action),
             (window.export_action, window.split_action),
-            (window.zoom_reset_action, window.fit_action, window.fullscreen_action),
+            (window.zoom_reset_action,),
+            (window.fit_action, window.trim_view_action, window.sync_views_action, window.fullscreen_action),
             (),
         )
     ]

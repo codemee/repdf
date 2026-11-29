@@ -31,6 +31,8 @@ The main layout contains the toolbar, document tabs, scrollable reading area, an
 - A permanent page control occupies the right side of the status bar. Margins: left 8, right 4, top/bottom 0; spacing 4. The input is 22 high and 44–88 wide depending on the number of page digits.
 - PDF page labels use a single line with a maximum width of 180, shortened further in narrow windows. The full label appears in the tooltip.
 
+On Windows the main toolbar doubles as the title bar while retaining native resize borders; macOS and Linux keep system title bars. A 32 × 32 application icon is centered in a 42 × 42 area, leaving 5 above and below. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
+
 ## 3. Toolbar and buttons
 
 Fullscreen uses a 34 × 34 main button with a 14 × 34 right-hand dropdown arrow, spacing 2 and 20 × 20 icons. Its menu offers single page, spread and cover plus spread; the main button and <kbd>F11</kbd> reuse the last mode selected in this session.
@@ -44,7 +46,7 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 | Toolbar spacing | 4 |
 | Toolbar bottom border | 1, using the border color |
 | Toolbar behavior | Not movable or floatable; no context menu |
-| Insufficient width | A 34 × 34 three-dot button opens tools that do not fit; they return automatically when widened |
+| Insufficient width | Windows uses a 34 × 34 `>>` button to open one row per hidden group; other platforms retain the three-dot menu. Tools return automatically when widened |
 | Icon button outer size | **Fixed 34 × 34** |
 | Icon display area | **20 × 20**, centered horizontally and vertically |
 | Button clearance within toolbar | 4 above and below |
@@ -61,6 +63,8 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 | Odd/even checkbox spacing | 8 |
 
 File, selection, and text tools are on the left. Stretchable space separates them from zoom, preview modes, language, and theme controls on the right.
+
+The zoom percentage and slider form one group; Fit, cropped view, synchronized proofreading and fullscreen form another, preventing oversized groups from overflowing early. The Windows panel shares the original actions and menus, with two-way slider synchronization. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
 
 ### Tool button states
 

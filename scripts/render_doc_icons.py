@@ -23,7 +23,7 @@ ICON_KINDS = {
     "export-trim": "export_trim", "split-trim": "split_trim",
     "copy-text": "copy_text", "ocr-region": "ocr_region", "extract-image": "extract_image",
     "text-markup": "annotation_underline", "callout": "annotation_callout", "drawing": "rectangle",
-    "annotation-tools": "edit_tools", "more": "more",
+    "annotation-tools": "edit_tools", "more": "more", "overflow": "overflow",
     "search": "search", "bookmarks": "bookmarks", "annotations": "annotations",
     "fit": "fit", "trim-view": "trim_view", "fullscreen": "fullscreen", "fullscreen-spread": "fullscreen_spread",
     "fullscreen-cover": "fullscreen_cover", "language-system": "language_system",
