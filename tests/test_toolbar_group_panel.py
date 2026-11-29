@@ -35,9 +35,12 @@ def test_overflow_panel_preserves_groups_actions_menus_and_slider(qtbot):
     toolbar.add_overflow_controls(slider, (slider,))
     toolbar.group_sections()
     toolbar.enable_group_panel()
-    window.resize(170, 200)
+    # Force every group into overflow regardless of the platform's font metrics
+    # or application styles left by earlier tests in the full suite.
+    window.resize(80, 200)
     window.show()
     qtbot.waitUntil(toolbar.overflow_button.isVisible)
+    qtbot.waitUntil(lambda: not toolbar.widgetForAction(first).isVisible())
     toolbar._populate_overflow()
 
     rows = [action.defaultWidget() for action in toolbar.overflow_menu.actions()
