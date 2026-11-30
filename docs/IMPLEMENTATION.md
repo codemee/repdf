@@ -367,6 +367,9 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 - ZIP 保留 `RePDF/repdf.exe` 與 `_internal`，封裝自我檢查直接執行資料夾內的 EXE。資料夾版系統整合登錄目前 EXE 路徑，不複製單一 EXE；搬移整個資料夾後需重新註冊。更新時先關閉程式，再替換整個資料夾。
 - 2026-11-08 本機對照量測：單檔版兩次啟動為 15.48／16.29 秒，資料夾版為 9.64／6.36 秒；以啟動至主視窗可見為範圍。這是同一台 Windows 電腦的兩次樣本，會受系統快取與掃描影響。
 - macOS Apple Silicon（arm64）：使用 onedir App bundle，保留原生函式庫的符號連結，再封裝為 DMG。
+- macOS 啟動器要求實際以 SDK 26 以上建置。PyInstaller 為舊 Tk 相容性會把執行檔 SDK 降為 Python 的版本；本程式排除 Tk，因此 spec 恢復原始 bootloader 的 SDK 並重新簽章，不提高最低支援系統版本。建置時檢查最終 SDK，並以 `codesign --verify --deep --strict` 驗證完整 App。
+- 排除未使用的 Qt framework 時，同時移除 PyInstaller 產生的頂層符號連結，避免殘留失效連結使資源簽章驗證失敗。
+- 原始碼模式若由舊 SDK 建置的 Python 啟動，系統仍使用舊版外觀；macOS 新版原生視窗按鈕尺寸與對齊須以封裝後的 `.app` 驗證。
 - Windows EXE 與 macOS App／DMG 分別在對應平台的原生 runner 建置。
 - 桌面產物皆附 SHA256 校驗檔；OCR 執行環境與模型隨套件提供。
 - 目前未設定 Windows 程式碼簽章或 macOS Developer ID 簽章／公證，因此下載後可能出現系統安全提示。
@@ -397,6 +400,8 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 - 封裝後端由輕量 `backend_bootstrap.py` 先連接並送出驗證啟動訊號，再載入 PDF／影像模組；主程序以 120 秒總期限等待就緒並偵測子程序提前退出。失敗時保留子程序錯誤資訊、終止殘留程序，以 Qt 錯誤交談窗顯示詳細內容並釋放單一執行個體鎖。
 
 ### 封裝自我檢查
+
+- macOS 原生標題列另提供 `RePDF.app/Contents/MacOS/repdf --self-test-titlebar <報告.json>`：在實際封裝程序中驗證一般視窗、原生全螢幕與還原狀態，輸出 JSON 狀態及各階段視窗 PNG；使用獨立暫存設定，不更改使用者工作區。
 
 - 入口：[`packaging_smoke.py`](../src/repdf/packaging_smoke.py)，由打包流程呼叫封裝執行檔執行。
 - 驗證 Qt、應用程式圖示與對話框翻譯資源可用。

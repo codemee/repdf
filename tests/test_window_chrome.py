@@ -135,3 +135,133 @@ assert not window.isVisible()
                             env={**os.environ, 'QT_QPA_PLATFORM': 'windows'},
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.skipif(sys.platform != 'darwin', reason='macOS native title bar')
+def test_mac_native_titlebar_and_fullscreen():
+    code = r'''
+import ctypes as c
+import time
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QToolButton, QWidgetAction
+from repdf.mac_titlebar import MacTitleBar
+from repdf.toolbar import OverflowToolBar
+
+app = QApplication([])
+window = QMainWindow()
+window.toolbar = OverflowToolBar('Tools', window)
+window.toolbar.setMovable(False)
+window.addToolBar(window.toolbar)
+action = window.toolbar.addAction('Open')
+second = window.toolbar.addAction('Save')
+window.toolbar.addSeparator()
+third = window.toolbar.addAction('Search')
+fourth = window.toolbar.addAction('Bookmarks')
+for tool in (action, second, third, fourth):
+    window.toolbar.widgetForAction(tool).setFixedSize(34, 34)
+window.toolbar.addSeparator()
+window.preferences_menu = QMenu('Settings', window)
+window.preferences_menu.addAction('Theme')
+window.preferences_button = window.toolbar.add_menu_button(
+    window.preferences_menu, name='preferencesMenu', flatten_overflow=True)
+window.toolbar.group_sections()
+clicked = []
+action.triggered.connect(lambda: clicked.append(True))
+window.resize(640, 400)
+window.chrome = chrome = MacTitleBar(window)
+window.show()
+QTest.qWait(100)
+assert chrome.api is not None
+assert chrome.bar.mapTo(window, QPoint()).y() == 0
+assert chrome.bar.height() == 39
+assert window.toolbar.height() == 38
+assert window.toolbar.mapTo(window, QPoint()).x() == 78
+api, native = chrome.api, chrome._window
+assert api.send(native, 'styleMask', result=c.c_ulong) & (1 << 15)
+assert api.send(native, 'titleVisibility', result=c.c_long) == 1
+assert api.send(native, 'titlebarAppearsTransparent', result=c.c_bool)
+assert api.send(native, 'toolbarStyle', result=c.c_long) == 4
+assert api.send(native, 'toolbar')
+
+class Point(c.Structure):
+    _fields_ = [('x', c.c_double), ('y', c.c_double)]
+
+def assert_traffic_lights_aligned():
+    tool = window.toolbar.widgetForAction(action)
+    toolbar_center = tool.mapTo(window, tool.rect().center()).y()
+    for kind in range(3):
+        button = api.send(native, 'standardWindowButton:', kind, types=(c.c_ulong,))
+        assert button
+        # Convert a point near the center of each native traffic light into
+        # Qt's NSView coordinates. Checking toolbarStyle alone misses offsets.
+        center = api.send(button, 'convertPoint:toView:', Point(7, 7), int(window.winId()),
+                          result=Point, types=(Point, c.c_void_p))
+        assert abs(center.y - toolbar_center) <= 1, (kind, center.y, toolbar_center)
+
+assert_traffic_lights_aligned()
+def assert_settings_pinned():
+    button = window.preferences_button
+    assert button.isVisible()
+    assert button.menu() is window.preferences_menu
+    assert button.mapTo(window, QPoint()).x() + button.width() == window.width() - 12
+    assert button.mapTo(window, button.rect().center()).y() == 18
+
+assert_settings_pinned()
+QTest.mouseClick(window.toolbar.widgetForAction(action), Qt.MouseButton.LeftButton)
+assert clicked == [True]
+window.setWindowTitle('A different PDF')
+window.resize(800, 500)
+QTest.qWait(100)
+assert window.toolbar.mapTo(window, QPoint()).x() == 78
+assert api.send(native, 'toolbarStyle', result=c.c_long) == 4
+assert_traffic_lights_aligned()
+
+window.resize(160, 400)
+QTest.qWait(100)
+assert window.toolbar.overflow_button.isVisible()
+assert_settings_pinned()
+assert window.toolbar.overflow_button.mapTo(window, QPoint()).x() < window.preferences_button.x()
+assert window.toolbar._group_panel
+assert not window.toolbar.widgetForAction(action).isVisible()
+window.toolbar._populate_overflow()
+rows = [item.defaultWidget() for item in window.toolbar.overflow_menu.actions()
+        if isinstance(item, QWidgetAction)]
+assert len(rows) == 2
+assert [[button.defaultAction() for button in row.findChildren(QToolButton)
+         if button.defaultAction() is not None] for row in rows] == [[action, second], [third, fourth]]
+window.resize(800, 500)
+QTest.qWait(100)
+assert not window.toolbar.overflow_button.isVisible()
+assert all(window.toolbar.widgetForAction(tool).isVisible()
+           for tool in (action, second, third, fourth))
+assert_traffic_lights_aligned()
+assert_settings_pinned()
+
+def wait_for_inset(inset):
+    deadline = time.monotonic() + 6
+    while time.monotonic() < deadline:
+        QTest.qWait(50)
+        if chrome.row.contentsMargins().left() == inset:
+            return
+    raise AssertionError((inset, chrome.row.contentsMargins().left()))
+
+# Use AppKit's action, just like clicking the green button, rather than relying
+# on Qt's full-screen flag. Let each native animation finish before toggling.
+api.send(native, 'toggleFullScreen:', None, result=None, types=(c.c_void_p,))
+wait_for_inset(0)
+QTest.qWait(1500)
+assert not api.send(api.send(native, 'toolbar'), 'isVisible', result=c.c_bool)
+api.send(native, 'toggleFullScreen:', None, result=None, types=(c.c_void_p,))
+wait_for_inset(78)
+QTest.qWait(1500)
+assert_traffic_lights_aligned()
+assert_settings_pinned()
+assert api.send(api.send(native, 'toolbar'), 'isVisible', result=c.c_bool)
+window.close()
+assert not chrome.timer.isActive()
+'''
+    result = subprocess.run([sys.executable, '-c', code],
+                            env={**os.environ, 'QT_QPA_PLATFORM': 'cocoa'},
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr

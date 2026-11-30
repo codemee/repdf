@@ -28,16 +28,18 @@ The main layout contains the toolbar, document tabs, scrollable reading area, an
 
 - The left bookmark pane starts at width 260, with margins 8, spacing 6, and tree indentation 16. Its close button uses the same 34 × 34 button and 20 × 20 icon sizes.
 - Below window width 640, bookmarks and the PDF share one pane. Bookmark and search panes are mutually exclusive.
-- A permanent page control occupies the right side of the status bar. Margins: left 8, right 4, top/bottom 0; spacing 4. The input is 22 high and 44–88 wide depending on the number of page digits.
+- Status messages and the permanent page control align with the workspace using 12-point outer margins on both sides. Page-control margins: left 8, right 0, top/bottom 0; spacing 4. The input is 22 high and 44–88 wide depending on the number of page digits.
 - PDF page labels use a single line with a maximum width of 180, shortened further in narrow windows. The full label appears in the tooltip.
 
-On Windows the main toolbar doubles as the title bar while retaining native resize borders; macOS and Linux keep system title bars. A 24 × 24 application icon is centered in a 34 × 42 area, leaving 5 on each side and 9 above and below. Compared with the previous 42px-wide icon container, the first tool button moves 8px closer. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
+On Windows the main toolbar doubles as the title bar while retaining native resize borders; Linux keeps its system title bar. A 24 × 24 application icon is centered in a 34 × 42 area, leaving 5 on each side and 9 above and below. Compared with the previous 42px-wide icon container, the first tool button moves 8px closer. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
+
+On macOS the main toolbar extends into the transparent system title bar, hiding its title text while retaining the native traffic lights. The toolbar reserves 78 points on the left and uses 38-point content height with no top padding and 1 point below; buttons remain 34 × 34. The Qt toolbar uses a uniform 1-point margin so its default 4-point margin does not push fixed-height button groups down. An empty native `NSToolbar` with `unifiedCompact` styling lets AppKit align the window buttons. Empty toolbar space supports dragging and double click to maximize/restore. Native fullscreen is read directly from `NSWindow.styleMask` to remove or restore the left inset. The window title remains available in the Dock and window menus. The settings `...` button stays fixed on the right with a 12-point inset matching the workspace edge, outside toolbar overflow; `>>` contains only tool groups that do not fit.
 
 ## 3. Toolbar and buttons
 
 Fullscreen uses a 34 × 34 main button with a 14 × 34 right-hand dropdown arrow, spacing 2 and 20 × 20 icons. Its menu offers single page, spread and cover plus spread; the main button and <kbd>F11</kbd> reuse the last mode selected in this session.
 
-The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, the annotation-tools toggle, copy text, OCR, image extraction, export and split on the left. An expanding spacer keeps zoom, Fit, the fullscreen mode dropdown and a **…** settings menu containing PDF registration, default-app status, language and theme on the right. Markup, text annotations and drawings use a draggable horizontal floating toolbar with remembered visibility.
+The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, the annotation-tools toggle, copy text, OCR, image extraction, export and split on the left. Zoom, Fit and the fullscreen mode dropdown follow directly without an expanding spacer. A **…** settings menu containing PDF registration, default-app status, language and theme stays on the right. Markup, text annotations and drawings use a draggable horizontal floating toolbar with remembered visibility.
 
 | Item | Current specification |
 | --- | --- |
@@ -46,7 +48,7 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 | Toolbar spacing | 4 |
 | Toolbar bottom border | 1, using the border color |
 | Toolbar behavior | Not movable or floatable; no context menu |
-| Insufficient width | Windows uses a 34 × 34 `>>` button to open one row per hidden group; other platforms retain the three-dot menu. Tools return automatically when widened |
+| Insufficient width | Windows and macOS use a 34 × 34 `>>` button to open one row per hidden group; Linux retains the three-dot menu. Tools return automatically when widened |
 | Icon button outer size | **Fixed 34 × 34** |
 | Icon display area | **20 × 20**, centered horizontally and vertically |
 | Button clearance within toolbar | 4 above and below |
@@ -64,7 +66,7 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 
 File, selection, and text tools are on the left. Stretchable space separates them from zoom, preview modes, language, and theme controls on the right.
 
-The zoom percentage and slider form one group; Fit, cropped view, synchronized proofreading and fullscreen form another, preventing oversized groups from overflowing early. The Windows panel shares the original actions and menus, with two-way slider synchronization. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
+The zoom percentage and slider form one group; Fit, cropped view, synchronized proofreading and fullscreen form another, preventing oversized groups from overflowing early. The Windows and macOS panels share the original actions and menus, with two-way slider synchronization. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
 
 ### Tool button states
 

@@ -64,6 +64,7 @@ def test_qt_module_scope_in_windows_and_macos_binaries():
 def test_unused_qt_pdf_plugin_does_not_remove_pdfium_or_other_image_plugins():
     used = [('pypdfium2_raw/pdfium.dll', '', ''), ('PySide6/plugins/imageformats/qjpeg.dll', '', ''),
             ('PySide6/Qt6Core.dll', '', ''),
+            ('QtCore', 'PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore', 'SYMLINK'),
             ('PySide6/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so', '', '')]
     extra = [('PySide6/plugins/imageformats/qpdf.dll', '', ''), ('PySide6/Qt6Pdf.dll', '', ''),
              ('PySide6/Qt/plugins/imageformats/libqpdf.dylib', '', ''),
@@ -73,6 +74,8 @@ def test_unused_qt_pdf_plugin_does_not_remove_pdfium_or_other_image_plugins():
              ('PySide6/Qt/lib/QtVirtualKeyboardQml.framework/Versions/A/QtVirtualKeyboardQml', '', ''),
              ('PySide6/Qt/lib/QtVirtualKeyboardQml.framework/Resources/Info.plist', '', ''),
              ('PySide6/Qt/qml/QtQuick/Controls/qmldir', '', ''),
+             ('QtQml', 'PySide6/Qt/lib/QtQml.framework/Versions/A/QtQml', 'SYMLINK'),
+             ('QtPdf', 'PySide6/Qt/lib/QtPdf.framework/Versions/A/QtPdf', 'SYMLINK'),
              ('PySide6/Qt6QmlMeta.dll', '', '')]
     assert collector.without_unused_qt_plugins(used + extra) == used
 

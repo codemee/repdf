@@ -77,7 +77,20 @@ class OverflowToolBar(QToolBar):
     def _position_overflow(self):
         if not isValid(self) or not isValid(self._extension) or not isValid(self.overflow_button):
             return
-        self.overflow_button.setGeometry(self._extension.geometry())
+        geometry = self._extension.geometry()
+        if self._group_panel and not self._extension.isHidden():
+            # Follow the last group still shown instead of sitting at the far
+            # right edge, where the fixed settings button is beside it.
+            right = None
+            for action in self.actions():
+                widget = self.widgetForAction(action)
+                if action is self._layout_sentinel or action.isSeparator() or widget is None:
+                    continue
+                if not widget.isHidden() and widget.width() > 0:
+                    right = max(right or 0, widget.geometry().right())
+            if right is not None:
+                geometry.moveLeft(min(right + 1 + 4, geometry.left()))
+        self.overflow_button.setGeometry(geometry)
         self.overflow_button.setVisible(not self._extension.isHidden())
         self.overflow_button.raise_()
 

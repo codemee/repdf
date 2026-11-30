@@ -40,6 +40,15 @@ pyz = PYZ(a.pure)
 if sys.platform == "darwin":
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="repdf",
               console=False, upx=False, argv_emulation=False)
+    from PyInstaller.utils import osx as osxutils
+    # PyInstaller lowers the executable's SDK to Python's to protect older Tk
+    # runtimes. RePDF excludes Tk and uses Qt; retain the bootloader's actual
+    # SDK so AppKit can use the current native window controls on macOS 26.
+    bootloader_sdk = osxutils.get_macos_sdk_version(exe._bootloader_file('run', ''))
+    if bootloader_sdk < (26, 0, 0):
+        raise RuntimeError('RePDF needs a PyInstaller bootloader built with macOS SDK 26 or later.')
+    osxutils.set_macos_sdk_version(exe.name, *bootloader_sdk)
+    osxutils.sign_binary(exe.name, exe.codesign_identity, exe.entitlements_file)
     coll = COLLECT(exe, a.binaries, a.datas, name="repdf", upx=False)
     app = BUNDLE(coll, name="RePDF.app",
                  icon=str(root / "output/desktop/repdf.icns"),

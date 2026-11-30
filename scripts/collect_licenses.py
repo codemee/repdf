@@ -38,6 +38,11 @@ def without_unused_qt_plugins(binaries):
     def unused(entry):
         name = str(entry[0]).replace('\\', '/')
         module = qt_binary_module(name)
+        if not module and entry[2] == 'SYMLINK':
+            # PyInstaller also emits top-level aliases such as "QtQml". Drop
+            # those together with their excluded framework targets, otherwise
+            # the app contains dangling links and resource verification fails.
+            module = qt_binary_module(entry[1])
         return (bool(module and module.startswith(('Pdf', 'Qml', 'Quick', 'VirtualKeyboard')))
                 or re.search(r'(?:^|/)(?:imageformats/(?:lib)?qpdf|platforminputcontexts/(?:lib)?qtvirtualkeyboardplugin)\.(?:dll|dylib|so)$', name)
                 or re.search(r'(?:^|/)PySide6/(?:Qt/)?qml/', name))

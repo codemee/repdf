@@ -351,6 +351,9 @@ Packaged smoke tests must stop render backends holding cached PDFs before removi
 - The ZIP preserves `RePDF/repdf.exe` and `_internal`, and the packaged smoke test runs the folder EXE. Folder-build integration registers its current executable path instead of copying the EXE alone; register again after moving the folder. Close the app before replacing the entire folder during updates.
 - Local Windows measurements on 2026-11-08, from process launch to a visible main window: onefile 15.48/16.29 seconds, onedir 9.64/6.36 seconds. These are two samples on one machine and are affected by system caches and scanning.
 - macOS Apple Silicon (arm64) uses an onedir App bundle, preserving native-library symlinks, packaged into a DMG.
+- The macOS launcher must be built with SDK 26 or later. PyInstaller lowers the executable SDK to Python’s for older Tk compatibility; RePDF excludes Tk, so the spec restores the original bootloader SDK and signs it again without raising the minimum supported OS. Builds check the final SDK and verify the entire App with `codesign --verify --deep --strict`.
+- Excluding unused Qt frameworks also removes their top-level PyInstaller symlink aliases, preventing dangling links from breaking resource signature verification.
+- Source launches through Python built with an older SDK retain the older system appearance. Validate modern native window button sizing and alignment with the packaged `.app`.
 - Each desktop artifact is built on a native runner for its platform.
 - Desktop artifacts include SHA256 checksum files and the OCR runtime/models.
 - Windows code signing and macOS Developer ID signing/notarization are not configured; downloaded apps may trigger system security prompts.
@@ -381,6 +384,8 @@ Packaged smoke tests must stop render backends holding cached PDFs before removi
 - The packaged worker connects and authenticates through lightweight `backend_bootstrap.py` before loading PDF/image modules. The parent uses a 120-second startup deadline and detects early child exit. Failures retain worker diagnostics, clean up the child, show a Qt error dialog, and release the single-instance lock.
 
 ### Packaged smoke tests
+
+- On macOS, `RePDF.app/Contents/MacOS/repdf --self-test-titlebar <report.json>` verifies normal, native fullscreen and restored states inside the packaged process, writing JSON state and window PNGs for each phase. It uses isolated temporary settings without changing the user workspace.
 
 - Entry point: [`packaging_smoke.py`](../src/repdf/packaging_smoke.py), invoked through the packaged executable during builds.
 - Verify Qt, app icons, and dialog translation resources.

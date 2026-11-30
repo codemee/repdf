@@ -47,6 +47,12 @@ def main() -> None:
         str(ROOT / "packaging/repdf.spec"), env=build_env)
     executable = (OUT / "dist/RePDF.app/Contents/MacOS/repdf"
                   if sys.platform == "darwin" else OUT / "dist/RePDF/repdf.exe")
+    if sys.platform == "darwin":
+        from PyInstaller.utils.osx import get_macos_sdk_version
+        sdk = get_macos_sdk_version(str(executable))
+        if sdk < (26, 0, 0):
+            raise RuntimeError(f"Packaged launcher uses SDK {sdk}; macOS SDK 26 or later is required.")
+        run("codesign", "--verify", "--deep", "--strict", str(OUT / "dist/RePDF.app"))
     report = OUT / "smoke-report.json"
     report.unlink(missing_ok=True)
     result = subprocess.run([str(executable), "--self-test", str(report)], cwd=OUT, timeout=240)

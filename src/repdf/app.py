@@ -486,7 +486,8 @@ class MainWindow(QMainWindow):
         self.search_controller = SearchController(self, self.navigation.workspace)
         self.setCentralWidget(self.search_controller.workspace)
         self.annotation_floating = FloatingAnnotationTools(self, owner=self)
-        self.statusBar().setSizeGripEnabled(False)
+        from repdf.status_bar import WorkspaceStatusBar
+        self.setStatusBar(WorkspaceStatusBar(self))
         self.statusBar().showMessage(tr('就緒'))
         self._build_page_navigation()
         self.print_controller = PrintController(self)
@@ -513,6 +514,8 @@ class MainWindow(QMainWindow):
         self._windows_system_menu = WindowsSystemMenu(self)
         from repdf.window_chrome import WindowsChrome
         self._windows_chrome = WindowsChrome(self)
+        from repdf.mac_titlebar import MacTitleBar
+        self._mac_titlebar = MacTitleBar(self)
         try:
             saved = json.loads(self.settings.value('ui/workspace', '{}'))
             if isinstance(saved, dict) and saved.get('tree'):
@@ -556,7 +559,7 @@ class MainWindow(QMainWindow):
         self.page_controls = QWidget()
         self.page_controls.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         row = QHBoxLayout(self.page_controls)
-        row.setContentsMargins(8, 0, 4, 0)
+        row.setContentsMargins(8, 0, 0, 0)
         row.setSpacing(4)
         self.book_page_label = QLabel()
         self.book_page_label.setTextFormat(Qt.TextFormat.PlainText)
@@ -965,9 +968,6 @@ class MainWindow(QMainWindow):
             self.toolbar.add_action_menu_group(action, menu, arrow_name='pdfExportOptions')
         self.toolbar.addSeparator()
 
-        spacer = QWidget()
-        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self.toolbar.addWidget(spacer)
         self.zoom_out_action = QAction(tr('縮小'), self)
         self.zoom_out_action.setShortcut(QKeySequence("Ctrl+-"))
         self.zoom_out_action.setToolTip(tr('縮小'))
