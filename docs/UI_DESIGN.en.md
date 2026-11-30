@@ -31,7 +31,7 @@ The main layout contains the toolbar, document tabs, scrollable reading area, an
 - A permanent page control occupies the right side of the status bar. Margins: left 8, right 4, top/bottom 0; spacing 4. The input is 22 high and 44–88 wide depending on the number of page digits.
 - PDF page labels use a single line with a maximum width of 180, shortened further in narrow windows. The full label appears in the tooltip.
 
-On Windows the main toolbar doubles as the title bar while retaining native resize borders; macOS and Linux keep system title bars. A 32 × 32 application icon is centered in a 42 × 42 area, leaving 5 above and below. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
+On Windows the main toolbar doubles as the title bar while retaining native resize borders; macOS and Linux keep system title bars. A 24 × 24 application icon is centered in a 34 × 42 area, leaving 5 on each side and 9 above and below. Compared with the previous 42px-wide icon container, the first tool button moves 8px closer. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
 
 ## 3. Toolbar and buttons
 

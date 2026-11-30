@@ -8,7 +8,7 @@
 
 ### Windows 工具列標題列
 
-`window_chrome.py` 僅在 Windows Qt 平台啟用，讓主工具列兼任標題列。左側在 42 × 42 的固定區域內置中顯示 32 × 32 的應用程式圖示，上下各保留 5px 邊距；右側固定放設定、最小化、最大化／還原與關閉鈕。視窗按鈕使用 [Microsoft 標題列設計指南](https://learn.microsoft.com/en-us/windows/apps/design/basics/titlebar-design)指定的 Segoe Fluent Icons 符號（Windows 10 使用 Segoe MDL2 Assets），採平面背景與關閉鈕紅色懸停樣式。工具列空白處交由原生 `HTCAPTION` 處理拖曳、雙按與系統選單，圖示回報 `HTSYSMENU`；視窗標題仍供工作列與 Alt+Tab 使用。
+`window_chrome.py` 僅在 Windows Qt 平台啟用，讓主工具列兼任標題列。左側在 34 × 42 的固定區域內置中顯示 24 × 24 的應用程式圖示，左右各留 5px、上下各留 9px，縮短與第一個工具按鈕的距離；右側固定放設定、最小化、最大化／還原與關閉鈕。視窗按鈕使用 [Microsoft 標題列設計指南](https://learn.microsoft.com/en-us/windows/apps/design/basics/titlebar-design)指定的 Segoe Fluent Icons 符號（Windows 10 使用 Segoe MDL2 Assets），採平面背景與關閉鈕紅色懸停樣式。工具列空白處交由原生 `HTCAPTION` 處理拖曳、雙按與系統選單，圖示回報 `HTSYSMENU`；視窗標題仍供工作列與 Alt+Tab 使用。
 
 Windows 工具列啟用 `OverflowToolBar.enable_group_panel()`：寬度不足時整組收合，透過 `>>` 開啟面板，每個隱藏群組顯示為一列工具按鈕。「縮放比例＋滑桿」與「閱讀工具」分成獨立群組，避免綁成過大的群組而留下大片空白。面板共用原有 QAction 與下拉選單，縮放滑桿雙向同步；圖示、設定與視窗按鈕不會收入面板。
 

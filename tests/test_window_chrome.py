@@ -82,10 +82,11 @@ def hit(widget, point=None):
     return send(hwnd, 0x84, 0, (native.x & 0xffff) | ((native.y & 0xffff) << 16))
 
 assert hit(chrome.max_button) == 9
-assert chrome.app_icon.width() == chrome.app_icon.height() == window.toolbar.height()
+assert chrome.app_icon.width() == 34
+assert chrome.app_icon.height() == window.toolbar.height()
 assert not chrome.app_icon.pixmap().isNull()
-assert chrome.app_icon.pixmap().deviceIndependentSize().width() == 32
-assert chrome.app_icon.height() - chrome.app_icon.pixmap().deviceIndependentSize().height() >= 10
+assert chrome.app_icon.pixmap().deviceIndependentSize().width() == 24
+assert chrome.app_icon.height() - chrome.app_icon.pixmap().deviceIndependentSize().height() >= 18
 assert hit(chrome.app_icon) == 3
 assert [button.glyph for button in chrome.buttons] == ['\ue921', '\ue922', '\ue8bb']
 assert all(button.caption_font.family().startswith('Segoe ') for button in chrome.buttons)
