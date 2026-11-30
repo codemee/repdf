@@ -150,7 +150,6 @@ class _MessageStyle(QObject):
 
 
 def install_message_style(app):
-    QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs, True)
     if not hasattr(app, '_repdf_message_style'):
         app._repdf_message_style = _MessageStyle(app)
         app.installEventFilter(app._repdf_message_style)

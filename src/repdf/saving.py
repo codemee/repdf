@@ -27,7 +27,7 @@ class SaveController(QObject):
         if save_as:
             filename, _ = QFileDialog.getSaveFileName(
                 dialog_parent, tr('另存新檔'), str(destination), tr('PDF 檔案 (*.pdf)'), '',
-                QFileDialog.Option.DontUseNativeDialog | QFileDialog.Option.DontConfirmOverwrite)
+                QFileDialog.Option.DontConfirmOverwrite)
             if not filename:
                 return
             destination = Path(filename).with_suffix('.pdf').resolve()

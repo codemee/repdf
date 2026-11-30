@@ -1359,8 +1359,7 @@ class MainWindow(QMainWindow):
             parent = self._fullscreen_preview or self
             suggested = doc.source_path.with_name(f'{doc.source_path.stem}_p{page_index + 1}_image.png')
             filename, _ = QFileDialog.getSaveFileName(
-                parent, tr('儲存擷取的圖片'), str(suggested), tr('PNG 圖片 (*.png)'), '',
-                QFileDialog.Option.DontUseNativeDialog)
+                parent, tr('儲存擷取的圖片'), str(suggested), tr('PNG 圖片 (*.png)'))
             if not filename:
                 self.statusBar().showMessage(tr('已取消儲存圖片'))
                 return
@@ -1661,7 +1660,7 @@ class MainWindow(QMainWindow):
         self._choose_pdfs_in(directory)
 
     def _choose_pdfs_in(self, directory: Path) -> None:
-        filenames, _ = QFileDialog.getOpenFileNames(self, tr('開啟 PDF'), str(directory), tr('PDF 檔案 (*.pdf)'), "", QFileDialog.Option.DontUseNativeDialog)
+        filenames, _ = QFileDialog.getOpenFileNames(self, tr('開啟 PDF'), str(directory), tr('PDF 檔案 (*.pdf)'))
         if filenames:
             self.load_pdfs([Path(filename) for filename in filenames])
 
@@ -2037,7 +2036,7 @@ class MainWindow(QMainWindow):
             self._fullscreen_preview or self,
             tr('拆分頁面（PDF／PNG；新 PDF 不加密）') if split else tr('重組輸出（單一 PDF；新 PDF 不加密）'),
             str(suggested), tr('PDF 檔案 (*.pdf)') + (';;' + tr('PNG 圖檔 (*.png)') if split else ''), '',
-            QFileDialog.Option.DontUseNativeDialog | QFileDialog.Option.DontConfirmOverwrite,
+            QFileDialog.Option.DontConfirmOverwrite,
         )
         if not filename:
             return
