@@ -280,6 +280,7 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 ### Select and reorder pages
 
 - Use the checkbox at the upper left of each page to select it. With the checkbox focused, press <kbd>Space</kbd> to toggle it.
+- Click “Page range…” above a page to enter individual pages or ranges, such as `1,3,5-8`. Numbers refer to the PDF's original physical pages, starting at 1, rather than numbers printed in the page content. Reordering does not change these numbers. Applying replaces the current selection in that PDF; cancelling preserves it. Invalid or out-of-bounds input shows an error. Regular and fullscreen previews both support this feature.
 - Fullscreen checkboxes synchronize with the main window, so selected pages are ready to export or split when you return.
 - Drag a page thumbnail or its reorder handle to change page order.
 - The thumbnail follows the cursor while other pages move aside to show the insertion position.

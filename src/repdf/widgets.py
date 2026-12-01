@@ -7,7 +7,7 @@ from repdf.strings import tr
 from PySide6.QtCore import QEasingCurve, QMimeData, QPoint, QPropertyAnimation, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QImage, QMouseEvent, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFrame,
-                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget)
+                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QToolButton, QVBoxLayout, QWidget)
 from repdf.core import SelectionState
 
 
@@ -508,6 +508,10 @@ class PageCard(QFrame):
         header.addWidget(self.checkbox)
         self.parity_button = ParityCheckBox(page_index)
         header.addWidget(self.parity_button)
+        self.range_button = QToolButton(self.header)
+        self.range_button.setText(tr('指定頁碼…'))
+        self.range_button.setToolTip(tr('以原始頁碼指定本檔要勾選的頁面，例如 1,3,5-8'))
+        header.addWidget(self.range_button)
         header.addStretch()
         header.addWidget(self.drag_handle)
 

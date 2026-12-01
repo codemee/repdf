@@ -161,7 +161,7 @@ Text buttons, whole checkboxes, and the tab bar do not have a single fixed heigh
 | Card padding | Left 11, top 9, right 11, bottom 11 |
 | Header/preview spacing | 8 |
 | Card width | Preview image width + 24 |
-| Card header | Page and odd/even checkboxes on the left, drag handle on the right; hover-color background, 1px bottom divider, 8px gap before PDF content |
+| Card header | Page and odd/even checkboxes plus “Page range…” on the left, drag handle on the right; hover-color background, 1px bottom divider, 8px gap before PDF content |
 | Reorder animation | 180 ms, `OutCubic` |
 | Insertion indicator | 2px dashed accent border, radius 8 |
 | Text highlight | Accent color, alpha 90/255, approximately 35% opacity |
@@ -170,6 +170,8 @@ Text buttons, whole checkboxes, and the tab bar do not have a single fixed heigh
 | Text selection cursor | I-beam |
 | Region OCR cursor | Crosshair |
 | Extract image cursor | Pointing hand; clicking saves the full embedded raster image |
+
+“Page range…” opens a dialog with a `1,3,5-8` example and explains that applying replaces the document's selection. Invalid input shows a text error and disables confirmation; cancelling preserves selection. Regular and fullscreen headers share the operation and use original physical PDF page numbers.
 
 Fullscreen reserves a 30px header for the page checkbox, with a 12px spread gap. Pages are proportionally centered within available space. The checkbox is inset 6 from the page's left edge, with a top offset of 4 within the header.
 

@@ -62,6 +62,7 @@ from repdf.theme import ThemeController
 from repdf.preferences import LanguageController, migrate_preferences
 from repdf.renderer import RenderService, start_render_backend
 from repdf.widgets import PageCard, PageGrid, PageGridLayout, PdfPasswordDialog
+from repdf.page_selection import choose_page_range
 from repdf.toolbar import OverflowToolBar
 from repdf.shortcut_hints import ShortcutHints, native_shortcuts
 from repdf.message_dialogs import unsaved_changes_message
@@ -205,6 +206,8 @@ class DocumentView(QWidget):
         card.set_text_copy_mode(self.owner._selection_active(), region=self.owner.region_ocr_action.isChecked(),
                                 image=self.owner.extract_image_action.isChecked())
         card.checkbox.setEnabled(not self.owner._export_running)
+        card.range_button.setEnabled(not self.owner._export_running)
+        card.range_button.clicked.connect(lambda: choose_page_range(self, self.window()))
         odd = page_index % 2 == 0
         card.parity_button.set_selection_state(parity_state(self.selected_pages, self.page_count, odd))
         card.parity_button.clicked.connect(lambda _checked, odd=odd:
@@ -1555,12 +1558,15 @@ class MainWindow(QMainWindow):
             for card in document.page_cards:
                 card.parity_button.set_selection_state(states[card.parity_button.odd])
                 card.parity_button.setEnabled(not self._export_running)
+                card.range_button.setEnabled(not self._export_running)
             viewer = self._fullscreen_preview
             if viewer is not None and hasattr(viewer, 'views'):
                 viewer = viewer.views.get(document.document_id)
             if viewer is not None and viewer.document is document:
                 for button in viewer.parity_buttons.values():
                     button.set_selection_state(states[button.odd])
+                    button.setEnabled(not self._export_running)
+                for button in viewer.range_buttons.values():
                     button.setEnabled(not self._export_running)
                 for page, checkbox in viewer.checkboxes.items():
                     checkbox.blockSignals(True)

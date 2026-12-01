@@ -2,13 +2,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QImage, QKeySequence, QPixmap
-from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLineEdit, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLineEdit, QToolButton, QWidget
 
 from repdf.strings import tr
 from repdf.widgets import PagePreviewLabel, ParityCheckBox
 from repdf.core import parity_state, SelectionState
 from repdf.floating_tools import FloatingAnnotationTools
 from repdf.fullscreen_cache import FullscreenCache
+from repdf.page_selection import choose_page_range
 
 
 class FullscreenPreview(QWidget):
@@ -30,6 +31,7 @@ class FullscreenPreview(QWidget):
         self.page_frames = {}
         self.checkboxes = {}
         self.parity_buttons = {}
+        self.range_buttons = {}
         self.page_headers = {}
         self.closed = False
         self.cache = FullscreenCache(self)
@@ -101,6 +103,7 @@ class FullscreenPreview(QWidget):
         self.page_frames = {}
         self.checkboxes = {}
         self.parity_buttons = {}
+        self.range_buttons = {}
         self.page_headers = {}
         for index in self.visible_pages:
             self.images[index] = self.document.page_cards[index].preview.pixmap().toImage()
@@ -154,6 +157,13 @@ class FullscreenPreview(QWidget):
                 if not self.owner._export_running else None)
             parity.show()
             self.parity_buttons[index] = parity
+            range_button = QToolButton(header)
+            range_button.setText(tr('指定頁碼…'))
+            range_button.setToolTip(tr('以原始頁碼指定本檔要勾選的頁面，例如 1,3,5-8'))
+            range_button.setEnabled(not self.owner._export_running)
+            range_button.clicked.connect(lambda: choose_page_range(self.document, self))
+            header_layout.addWidget(range_button, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.range_buttons[index] = range_button
             header.show()
         self.cache.restore_visible()
         self.update_image()

@@ -254,6 +254,8 @@ Internal indices are zero-based; displayed page numbers are one-based. `core.py`
 
 Odd/even controls are tri-state checkboxes. Partial manual selections show the intermediate state; selecting both groups selects all pages. Programmatic synchronization must preserve `_syncing_bulk` or block signals to avoid reentering selection logic.
 
+Regular and fullscreen page headers offer “Page range…”, sharing `PageRangeDialog` and `choose_page_range()` in `page_selection.py`. The printing `parse_page_range()` parser handles individual pages, comma-separated lists and inclusive ranges, such as `1,3,5-8`. Numbers identify original physical PDF pages starting at 1, independently of printed page content or reordered positions. Only complete, valid input within the document bounds can be applied. Acceptance replaces that document's `selected_pages` and synchronizes existing cards, parity states and fullscreen checkboxes; cancellation preserves selection. The operation does not realize offscreen cards and is disabled during export. `tests/test_page_selection.py` covers validation, acceptance/cancellation, reordering, document isolation and virtual pages.
+
 ## 10. PDF output and file safety
 
 `choose_output()` and `choose_split_output()` share a Qt save dialog with default filename `<source_stem>_selected.pdf`. Merge offers PDF only and combines pages into one file. Split offers PDF or PNG and writes one file per page. Export is enabled when output pages are available and no export is active. `output_selection(fallback_current=True)` falls back to the active tab's `preview_page_index()` when the checked scope contains no selected pages; fullscreen uses the first page of the current group. The default does not fall back, preserving printing's own selection rules.

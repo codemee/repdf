@@ -6,6 +6,10 @@ from string import Formatter
 
 LANGUAGE = "zh"
 ENGLISH = {
+    '指定頁碼': 'Select page range',
+    '指定頁碼…': 'Page range…',
+    '輸入原始頁碼，例如 1,3,5-8；套用後取代本檔目前的勾選。': 'Enter original page numbers, for example 1,3,5-8. This replaces the current selection in this PDF.',
+    '以原始頁碼指定本檔要勾選的頁面，例如 1,3,5-8': 'Select pages in this PDF by original page number, for example 1,3,5-8',
     '依檔名升冪排序': 'Sort by filename (ascending)',
     '依檔名降冪排序': 'Sort by filename (descending)',
     '最近開啟的檔案': 'Recently opened files',
