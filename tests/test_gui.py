@@ -187,8 +187,8 @@ def test_toolbar_overflow_popup_and_resize(qtbot, monkeypatch):
     window.show()
     toolbar = window.toolbar
     qtbot.waitUntil(toolbar.overflow_button.isVisible)
-    assert toolbar.overflow_button.size().width() == 34
-    assert toolbar.overflow_button.size().height() == 34
+    assert toolbar.overflow_button.size().width() == 32
+    assert toolbar.overflow_button.size().height() == 32
     assert toolbar.overflow_button.geometry().bottom() < 42
     observed = []
 
@@ -905,7 +905,8 @@ def test_zoom_percentage_is_rounded_without_changing_actual_zoom(qtbot, monkeypa
 def test_reading_toolbar_layout_and_floating_annotations_persistence(qtbot,monkeypatch):
     monkeypatch.setattr(DocumentView,'_queue_all_renders',lambda self:None)
     window = MainWindow();qtbot.addWidget(window);window.resize(1600,700);window.show()
-    assert window.toolbar.height() == 42 and not window.annotation_floating.isVisible()
+    # The offscreen QMainWindow toolbar uses 32 px controls plus 4 px padding per side.
+    assert window.toolbar.height() == 40 and not window.annotation_floating.isVisible()
     assert window.copy_text_action in window.toolbar.tool_actions()
     assert window.toolbar.widgetForAction(window.export_action) is not None
     assert window.language_action in window.preferences_menu.actions()
