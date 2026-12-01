@@ -281,7 +281,7 @@ During export, users may switch tabs, read, and zoom, but cannot open/close file
 
 ## 11. Themes, fonts, and icons
 
-- Checkable toolbar buttons and search options share the `stateButton` style: hover background when active, pressed background when hovering an active button, radius 8, and transparent border space without a visible outline. `icons.py` supplies `QPalette.ButtonText` icons for QIcon's On state in both Normal and Active modes; disabled icons retain their disabled color. Buttons remain 34 × 34, icons 20 × 20, and icon design strokes 1.
+- Checkable toolbar buttons and search options share the `stateButton` style: hover background when active, pressed background when hovering an active button, radius 8, and transparent border space without a visible outline. `icons.py` supplies `QPalette.ButtonText` icons for QIcon's On state in both Normal and Active modes; disabled icons retain their disabled color. Main-toolbar buttons are 32 × 32 and search options remain 34 × 34; icons are 20 × 20 with design strokes 1.
 
 The toolbar's `language_action` cycles `system → zh → en`; `theme_action` cycles `system → light → dark`. `QSettings("repdf", "repdf")` stores `ui/language` and `ui/theme`, defaulting to `system` and falling back to it for invalid values. On first startup, valid language/theme preferences from `QSettings("PDFPick", "PDFPick")` populate unset new keys, without overwriting existing repdf preferences or deleting old settings.
 
@@ -431,7 +431,7 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 ## 17. Bookmarks and internal links
 
 - `NavigationController` manages the left bookmark tree, per-document expansion/selection, and request generations. Search and bookmarks share the sidebar space. Below width 640px, bookmarks and the PDF share one pane; selecting a chapter returns to the PDF.
-- The bookmark button uses 34 × 34 / 20 × 20 sizing and theme-aware colors. The tree preserves original PDF titles and shows a message without bookmarks. Closing tabs clears their state and queued navigation requests.
+- The bookmark button uses 32 × 32 / 20 × 20 sizing and theme-aware colors. The tree preserves original PDF titles and shows a message without bookmarks. Closing tabs clears their state and queued navigation requests.
 - The first expansion sends a `bookmarks` request. The existing single-threaded PDFium backend reuses document handles, and results remain for the document session. `get_toc(max_depth=64)` preserves hierarchy, with traversal-cycle protection provided by the PDFium wrapper.
 - `render_document()` enumerates link annotations only on requested pages and attaches normalized rectangles/destinations to `page.links`. Navigation never requires scanning all pages. Main/fullscreen views share `DocumentView.page_links`, restoring links after card recreation or image-cache hits.
 - PDFium resolves direct/named destinations and same-document GoTo actions. `FPDFAction_GetURIPath()` reads URI actions, supporting UTF-8 and BOM-marked UTF-16. Only HTTP/HTTPS URLs with hostnames are accepted. Email, external-document, application-launch, and JavaScript actions are not executed.
@@ -466,7 +466,7 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 
 ## 20. OCR languages and model downloads
 
-- Region OCR keeps its 34 × 34 main button and 20 × 20 icon. A separate 14 × 34 arrow in the same group opens the language menu managed by `OcrLanguageController`; toolbar overflow preserves this menu.
+- Region OCR uses its 32 × 32 main button and 20 × 20 icon. A separate 14 × 32 arrow in the same group opens the language menu managed by `OcrLanguageController`; toolbar overflow preserves this menu.
 - `ocr/language` uses existing QSettings, defaulting to `builtin`. Additional choices are saved only after download and SHA256 verification succeed. Missing models never silently fall back to the built-in language.
 - `ocr_models.py` pins URLs and SHA256 values from RapidOCR 3.10.0's official `default_models.yaml`. Models live in user data, separate from source, installation paths, and `_MEIPASS`.
 - `OcrModelDialog` streams Qt Network data into QSaveFile while computing SHA256, then commits atomically. A 30-second transfer inactivity timeout and 180-second total budget bound downloads. Cancellation/errors discard temporary data without overwriting existing files. Failures can be retried; closing the dialog or application aborts downloads.

@@ -57,7 +57,7 @@ class MainWindow(QMainWindow):
 
         for name in ("Open", "Save"):
             action = self.toolbar.addAction(name)
-            self.toolbar.widgetForAction(action).setFixedSize(34, 34)
+            self.toolbar.widgetForAction(action).setFixedSize(32, 32)
         self.toolbar.addSeparator()  # 每個分隔區段是一組工具。
         self.preferences_menu = QMenu("Settings", self)
         self.preferences_button = self.toolbar.add_menu_button(
@@ -125,8 +125,8 @@ owner.setAttribute(Qt.WidgetAttribute.WA_ContentsMarginsRespectsSafeArea, False)
 | 容器內距 | 左 78、上 0、右 12、下 1 |
 | 全螢幕容器內距 | 左 0、上 0、右 12、下 1 |
 | QToolBar QSS | `QToolBar { padding: 1px; }` |
-| 一般工具按鈕 | 34 × 34，圖示 20 × 20 |
-| 百分比文字按鈕 | 64 × 34 |
+| 一般工具按鈕 | 32 × 32，圖示 20 × 20 |
+| 百分比文字按鈕 | 64 × 32 |
 | 群組內水平間距 | 4 |
 
 用 `owner.removeToolBar(owner.toolbar)` 將工具列移出 QMainWindow 的一般工具列區，再以 `row.addWidget(owner.toolbar, 1)` 放入頂部容器，最後呼叫 `owner.setMenuWidget(bar)`。容器固定高 39，避免 Qt 把它壓縮回一般標題列的高度。

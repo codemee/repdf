@@ -57,7 +57,7 @@ class MainWindow(QMainWindow):
 
         for name in ("Open", "Save"):
             action = self.toolbar.addAction(name)
-            self.toolbar.widgetForAction(action).setFixedSize(34, 34)
+            self.toolbar.widgetForAction(action).setFixedSize(32, 32)
         self.toolbar.addSeparator()  # Each separated section is one tool group.
         self.preferences_menu = QMenu("Settings", self)
         self.preferences_button = self.toolbar.add_menu_button(
@@ -125,8 +125,8 @@ Current macOS layout:
 | Container margins | left 78, top 0, right 12, bottom 1 |
 | Full-screen container margins | left 0, top 0, right 12, bottom 1 |
 | QToolBar QSS | `QToolBar { padding: 1px; }` |
-| Regular tool button | 34 × 34, icon 20 × 20 |
-| Percentage text button | 64 × 34 |
+| Regular tool button | 32 × 32, icon 20 × 20 |
+| Percentage text button | 64 × 32 |
 | Horizontal spacing within a group | 4 |
 
 Use `owner.removeToolBar(owner.toolbar)` to take the toolbar out of QMainWindow's normal toolbar area, put it in the top container with `row.addWidget(owner.toolbar, 1)`, and finish with `owner.setMenuWidget(bar)`. The container has a fixed height of 39 so Qt does not squeeze it back to a normal title bar height.

@@ -286,7 +286,7 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 
 ## 11. 主題、字型與圖示
 
-- 工具列可切換狀態的按鈕與搜尋選項以 `stateButton` 屬性共用樣式：啟用時使用 hover 底色，移入已啟用按鈕時使用 pressed 底色，圓角 8，保留透明邊框但不顯示外框。`icons.py` 為 QIcon 的 On 狀態提供 `QPalette.ButtonText` 圖示，Normal／Active 模式一致；停用時仍使用停用圖示色。尺寸維持 34 × 34、圖示 20 × 20 與設計筆畫 1。
+- 工具列可切換狀態的按鈕與搜尋選項以 `stateButton` 屬性共用樣式：啟用時使用 hover 底色，移入已啟用按鈕時使用 pressed 底色，圓角 8，保留透明邊框但不顯示外框。`icons.py` 為 QIcon 的 On 狀態提供 `QPalette.ButtonText` 圖示，Normal／Active 模式一致；停用時仍使用停用圖示色。主工具列按鈕為 32 × 32，搜尋選項維持 34 × 34；圖示 20 × 20 與設計筆畫 1。
 
 工具列提供 `language_action`、`theme_action` 三態按鈕，分別循環 `system → zh → en` 與 `system → light → dark`。`QSettings("repdf", "repdf")` 的 `ui/language`、`ui/theme` 保存選擇，預設均為 `system`，無效值回退為系統模式。首次啟動會將舊版 `QSettings("PDFPick", "PDFPick")` 的有效語言與配色選擇複製到尚未設定的新欄位，不覆蓋 repdf 已有設定，也不刪除舊設定。
 
@@ -447,7 +447,7 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 ## 17. 書籤與內部連結
 
 - `NavigationController` 管理左側書籤樹、各文件的展開／選取狀態與導航要求世代。書籤與搜尋窗格互相切換；寬度小於 640px 時以單一窗格切換書籤與 PDF，點選章節後返回 PDF。
-- 書籤按鈕沿用 34 × 34 按鈕、20 × 20 圖示與深淺配色。樹狀清單保留原 PDF 標題；沒有書籤時顯示提示。標籤關閉時清除其狀態及尚未開始的導航要求。
+- 書籤按鈕沿用 32 × 32 按鈕、20 × 20 圖示與深淺配色。樹狀清單保留原 PDF 標題；沒有書籤時顯示提示。標籤關閉時清除其狀態及尚未開始的導航要求。
 - 書籤首次展開時才送出 `bookmarks` 要求，由現有單執行緒 PDFium 後端重用文件控制代碼讀取，結果保留於該文件工作階段。`get_toc(max_depth=64)` 保留階層，循環由 PDFium 包裝的遍歷保護處理。
 - `render_document()` 只對目前要求的頁面列舉連結註解，將正規化矩形與目的地附於 `page.links`。不為建立導航掃描全檔頁面。主視窗及全螢幕共用 `DocumentView.page_links`，虛擬卡片重建或影像快取命中時仍可恢復連結。
 - 同一文件的目的地與 GoTo 動作由 PDFium 解析直接或命名目的地。頁面 URI 動作以 `FPDFAction_GetURIPath()` 讀取網址，支援 UTF-8 與含 BOM 的 UTF-16 字串，只接受具主機名稱的 HTTP／HTTPS 連結；電子郵件、外部文件、程式啟動及 JavaScript 動作不執行。
@@ -482,7 +482,7 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 
 ## 20. OCR 語言與模型下載
 
-- 工具列的區域 OCR 主按鈕維持 34 × 34、圖示 20 × 20；同組但獨立的 14 × 34 箭頭以 `OcrLanguageController` 開啟語言選單，窄視窗的 overflow 也保留此選單。
+- 工具列的區域 OCR 主按鈕採 32 × 32、圖示 20 × 20；同組但獨立的 14 × 32 箭頭以 `OcrLanguageController` 開啟語言選單，窄視窗的 overflow 也保留此選單。
 - `ocr/language` 存於既有 QSettings，預設 `builtin`。額外模型完成下載與 SHA256 校驗後才儲存選擇；缺少模型時不默默回退內建語言。
 - `ocr_models.py` 的 URL 與 SHA256 固定自 RapidOCR 3.10.0 官方 `default_models.yaml`；模型寫至使用者資料目錄，與原始碼、安裝位置及 `_MEIPASS` 分離。
 - `OcrModelDialog` 以 Qt Network 串流寫入 QSaveFile、同步計算 SHA256，成功才原子提交。30 秒無資料傳輸或 180 秒總預算觸發失敗，取消／錯誤丟棄暫存，不覆寫既有檔案。失敗可重試，對話窗關閉及主視窗結束都中止下載。

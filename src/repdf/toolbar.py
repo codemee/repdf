@@ -14,7 +14,7 @@ from repdf.strings import tr
 class _ToolbarStyle(QProxyStyle):
     def pixelMetric(self, metric, option=None, widget=None):
         if metric == QStyle.PixelMetric.PM_ToolBarExtensionExtent:
-            return 34
+            return 32
         return super().pixelMetric(metric, option, widget)
 
 
@@ -187,13 +187,13 @@ class OverflowToolBar(QToolBar):
         layout.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
         button = QToolButton(group)
         button.setDefaultAction(action)
-        button.setFixedSize(34, 34)
+        button.setFixedSize(32, 32)
         button.setIconSize(QSize(20, 20))
         button.setProperty('stateButton', action.isCheckable())
         button.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         arrow = QToolButton(group)
         arrow.setObjectName(arrow_name)
-        arrow.setFixedSize(14, 34)
+        arrow.setFixedSize(14, 32)
         arrow.setIconSize(QSize(12, 12))
         arrow.setIcon(toolbar_icon('chevron_down'))
         arrow.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -213,7 +213,7 @@ class OverflowToolBar(QToolBar):
     def add_menu_button(self, menu, *, name, flatten_overflow=False):
         button = QToolButton(self)
         button.setObjectName(name)
-        button.setFixedSize(34,34)
+        button.setFixedSize(32,32)
         button.setIconSize(QSize(20,20))
         button.setIcon(toolbar_icon("more"))
         button.setToolTip(menu.title())
@@ -277,7 +277,7 @@ class OverflowToolBar(QToolBar):
         button.setDefaultAction(action)
         button.setIconSize(self.iconSize())
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        button.setFixedSize(34, 34)
+        button.setFixedSize(32, 32)
         source = self.widgetForAction(action)
         if source is not None:
             button.setMinimumSize(source.minimumSize())
@@ -290,7 +290,7 @@ class OverflowToolBar(QToolBar):
         button = QToolButton(parent)
         button.setIcon(toolbar_icon('chevron_down' if arrow else 'more'))
         button.setIconSize(QSize(12, 12) if arrow else self.iconSize())
-        button.setFixedSize(14 if arrow else 34, 34)
+        button.setFixedSize(14 if arrow else 32, 32)
         button.setMenu(menu)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setToolTip(menu.title())

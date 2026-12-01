@@ -217,7 +217,7 @@ def test_shortcuts_fullscreen_overflow_and_settings_cancel(qtbot, tmp_path, monk
     viewer.close()
     window.resize(320, 240)
     qtbot.waitUntil(lambda: window.width() == 320)
-    assert window.toolbar.widgetForAction(window.print_action).size().width() == 34
+    assert window.toolbar.widgetForAction(window.print_action).size().width() == 32
     assert not window.print_action.icon().isNull()
 
 

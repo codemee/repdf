@@ -1070,8 +1070,8 @@ class MainWindow(QMainWindow):
                     if action.isCheckable():
                         button.setProperty('stateButton',True)
                         button.setAttribute(Qt.WidgetAttribute.WA_Hover,True)
-                    if button is self.zoom_display: button.setFixedHeight(34)
-                    else: button.setFixedSize(34,34)
+                    if button is self.zoom_display: button.setFixedHeight(32)
+                    else: button.setFixedSize(32,32)
         self.toolbar.group_sections()
         self.zoom_display = self.toolbar.widgetForAction(self.zoom_reset_action)
         self.shortcut_hints = ShortcutHints(self)

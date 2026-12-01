@@ -33,11 +33,11 @@ The main layout contains the toolbar, document tabs, scrollable reading area, an
 
 On Windows the main toolbar doubles as the title bar while retaining native resize borders; Linux keeps its system title bar. A 24 × 24 application icon is centered in a 34 × 42 area, leaving 5 on each side and 9 above and below. Compared with the previous 42px-wide icon container, the first tool button moves 8px closer. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
 
-On macOS the main toolbar extends into the transparent system title bar, hiding its title text while retaining the native traffic lights. The toolbar reserves 78 points on the left and uses 38-point content height with no top padding and 1 point below; buttons remain 34 × 34. The Qt toolbar uses a uniform 1-point margin so its default 4-point margin does not push fixed-height button groups down. An empty native `NSToolbar` with `unifiedCompact` styling lets AppKit align the window buttons. Empty toolbar space supports dragging and double click to maximize/restore. Native fullscreen is read directly from `NSWindow.styleMask` to remove or restore the left inset. The window title remains available in the Dock and window menus. The settings `...` button stays fixed on the right with a 12-point inset matching the workspace edge, outside toolbar overflow; `>>` contains only tool groups that do not fit.
+On macOS the main toolbar extends into the transparent system title bar, hiding its title text while retaining the native traffic lights. The toolbar reserves 78 points on the left and uses 38-point content height with no top padding and 1 point below; buttons remain 32 × 32. The Qt toolbar uses a uniform 1-point margin so its default 4-point margin does not push fixed-height button groups down. An empty native `NSToolbar` with `unifiedCompact` styling lets AppKit align the window buttons. Empty toolbar space supports dragging and double click to maximize/restore. Native fullscreen is read directly from `NSWindow.styleMask` to remove or restore the left inset. The window title remains available in the Dock and window menus. The settings `...` button stays fixed on the right with a 12-point inset matching the workspace edge, outside toolbar overflow; `>>` contains only tool groups that do not fit.
 
 ## 3. Toolbar and buttons
 
-Fullscreen uses a 34 × 34 main button with a 14 × 34 right-hand dropdown arrow, spacing 2 and 20 × 20 icons. Its menu offers single page, spread and cover plus spread; the main button and <kbd>F11</kbd> reuse the last mode selected in this session.
+The main toolbar fullscreen control uses a 32 × 32 main button with a 14 × 32 right-hand dropdown arrow, spacing 2 and 20 × 20 icons. Its menu offers single page, spread and cover plus spread; the main button and <kbd>F11</kbd> reuse the last mode selected in this session.
 
 The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, the annotation-tools toggle, copy text, OCR, image extraction, export and split on the left. Zoom, Fit and the fullscreen mode dropdown follow directly without an expanding spacer. A **…** settings menu containing PDF registration, default-app status, language and theme stays on the right. Markup, text annotations and drawings use a draggable horizontal floating toolbar with remembered visibility.
 
@@ -48,18 +48,18 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 | Toolbar spacing | 4 |
 | Toolbar bottom border | 1, using the border color |
 | Toolbar behavior | Not movable or floatable; no context menu |
-| Insufficient width | Windows and macOS use a 34 × 34 `>>` button to open one row per hidden group; Linux retains the three-dot menu. Tools return automatically when widened |
-| Icon button outer size | **Fixed 34 × 34** |
+| Insufficient width | Windows and macOS use a 32-wide `>>` button to open one row per hidden group; Linux retains the three-dot menu. Tools return automatically when widened |
+| Icon button outer size | **Fixed 32 × 32** |
 | Icon display area | **20 × 20**, centered horizontally and vertically |
-| Button clearance within toolbar | 4 above and below |
-| Icon-area clearance within button | 7 on all sides, including the border area |
+| Button clearance within toolbar | 5 above and below |
+| Icon-area clearance within button | 6 on all sides, including the border area |
 | Tool button QSS padding | 4; this style declaration is not the final icon clearance |
 | Tool button border | 1; transparent in normal state to avoid size changes |
 | Tool button radius | 4 for ordinary buttons; 8 for state buttons |
 | Normal tool button background | Transparent |
 | Tool button text | Hidden by default; name and shortcut appear in the tooltip |
-| OCR language arrow | **14 × 34**, grouped with the 34 × 34 OCR main button with spacing 2; independent hover, no border, and a 6 × 3 arrow |
-| Percentage text button | **64 × 34**, with extra width for text |
+| OCR language arrow | **14 × 32**, grouped with the 32 × 32 OCR main button with spacing 2; independent hover, no border, and a 6 × 3 arrow |
+| Percentage text button | **64 × 32**, with extra width for text |
 | Separator | Width 1; margins top/bottom 5, left/right 4 |
 | Odd/even checkbox group margins | Left 8, top 0, right 4, bottom 0 |
 | Odd/even checkbox spacing | 8 |
@@ -125,7 +125,7 @@ Shapes do not necessarily fill the canvas. Some circles use `(3, 3, 18, 18)`, fo
 - Light/dark: sun/moon.
 - Region OCR: corner frame around a centered `A`, using a bold 12px design font.
 - Extract image: image frame, mountains, and downward arrow.
-- Search text: magnifying glass, using a 20 × 20 icon in a 34 × 34 button. Documentation provides light and dark variants.
+- Search text: magnifying glass, using a 20 × 20 icon in a 32 × 32 button. Documentation provides light and dark variants.
 - Tab close: the text character `×`, rather than a drawn toolbar icon.
 - Checkbox check/partial marks: 16 × 16 SVGs, strokes of width **2** with round caps; white in light mode and dark green-black in dark mode. Their stroke specification differs from toolbar icons.
 
@@ -216,7 +216,7 @@ System, Light, and Dark modes are available and remembered. System mode listens 
 toolbar.height              = 42
 toolbar.padding             = 4
 toolbar.spacing             = 4
-toolButton.size             = 34 × 34
+toolButton.size             = 32 × 32
 toolButton.radius           = 4
 stateToolButton.radius      = 8
 toolButton.border           = 1
@@ -241,7 +241,7 @@ Search, Stop, Close, and compact Options buttons in the search pane also use 34 
 
 The scope dropdown and `.*` (regular expression), `Aa` (case-sensitive), and underlined `ab` (whole-word) toggle buttons share one row. Selected backgrounds indicate active options; hovering changes the background without an outline. In compact-height mode, the options menu provides the same synchronized settings.
 
-Search options and toolbar state buttons share borderless styling with background radius 8, retaining 34 × 34 buttons, 20 × 20 icons, and one-unit icon design strokes. Active buttons use the theme hover background; hovering an active button uses the pressed background. Transparent border space prevents icon movement between states. Ordinary non-state tool buttons retain radius 4.
+Search options and toolbar state buttons share borderless styling with background radius 8, with 34 × 34 search-option buttons, 32 × 32 main-toolbar buttons, 20 × 20 icons, and one-unit icon design strokes. Active buttons use the theme hover background; hovering an active button uses the pressed background. Transparent border space prevents icon movement between states. Ordinary non-state tool buttons retain radius 4.
 
 A color swatch on the same row configures match highlighting, using a 34 × 34 button and 20 × 20 icon canvas. Its 24 × 24 design canvas contains a 16 × 16 swatch with radius 2 and a one-unit outline. Compact mode provides the option in the menu. Highlights default to yellow with customizable RGB; selected paragraphs overlay a darker shade of the same color, independently of the interface theme.
 
@@ -257,7 +257,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 - [widgets.py](../src/repdf/widgets.py): page cards, drag animations, highlights, and OCR selection.
 - [preview.py](../src/repdf/preview.py): fullscreen page layout and headers.
 - [navigation.py](../src/repdf/navigation.py): bookmarks, narrow-window switching, and links.
-- [printing.py](../src/repdf/printing.py): print range/scaling, system print dialog, and nonmodal progress window. The toolbar uses the same 34 × 34 button and 20 × 20 icon sizes.
+- [printing.py](../src/repdf/printing.py): print range/scaling, system print dialog, and nonmodal progress window. The toolbar uses the same 32 × 32 button and 20 × 20 icon sizes.
 - Printing uses one integrated window: scrollable settings on the left, preview on the right. Below width 720, they stack vertically. Minimum window size is 320 × 420; initial size is 1060 × 760. Advanced settings, Print, and Cancel remain at the bottom.
 - Range and scaling hints appear below the options and update with them. The page range input appears only for custom ranges; a document/page summary remains below. Resolution and other implementation details belong in documentation.
 - Print preview uses a white sheet with the actual paper proportions and a gray dashed printable boundary; the outer canvas follows the interface theme. Navigation buttons use 34 × 34 / 20 × 20 dimensions, with preview zoom on a separate row.
@@ -273,7 +273,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 
 ## Annotations pane
 
-- A 34 × 34 toolbar state button opens the pane. Its 20 × 20 speech-bubble icon uses a 1 px stroke and the standard checked/hover backgrounds and accent color.
+- A 32 × 32 toolbar state button opens the pane. Its 20 × 20 speech-bubble icon uses a 1 px stroke and the standard checked/hover backgrounds and accent color.
 - It shares the bookmark pane on the left: initial width 260, margins 8, spacing 6, and a 34 × 34 close button with a 20 × 20 icon. The pane status shows the count, loading state, or empty-list message.
 - Selecting an annotation with text copies it and reports the character count in the status bar; empty annotations preserve the clipboard. Closing the annotation pane or switching sidebars clears markers. Reopening does not restore markers or copy text.
 - In reading mode, annotation bounds use a pointing-hand cursor. Clicking marks the annotation and synchronizes the list selection and expanded group. Fullscreen stays open; narrow windows keep the PDF visible.
@@ -284,7 +284,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 
 ## Annotation editing tools
 
-- Markup, text-annotation and drawing controls sit in the second toolbar. Each uses a 34 × 34 main button plus a 14 × 34 arrow, spacing 2, and a 20 × 20 icon with 1 px strokes.
+- Markup, text-annotation and drawing controls sit in the second toolbar. Each uses a 34 × 34 main button plus a 14 × 32 arrow, spacing 2, and a 20 × 20 icon with 1 px strokes.
 - Popup style panels provide line icons, swatches, widths and text styles without a fixed sidebar. Selected callouts show accent-coloured corner and arrow handles and support inline text editing.
 - Application artwork is retained, centred by its visible bounds and fitted to 92% of the canvas consistently for windows, Windows ICO and macOS ICNS.
 
@@ -341,7 +341,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 Compact annotations: `annotation_compact.py` shares selection/navigation with the full list. Only fullscreen offers compact mode; `view/annotations_compact` remembers the choice. Reading windows always use the full sidebar. The compact row has a drag grip, mode, previous annotated page, page number, next annotated page, borderless annotation selector and single-line label. Controls are vertically centered with font-aware height. Long text ends with an ellipsis and the tooltip shows complete text with line breaks; there is no expansion control. Alt+Page Up/Down navigate annotated pages in either mode.
 
 
-Proofreading is fullscreen-only, comparing exactly two checked tabs in fixed left/right panes. At least 20px screen margins, 76px bottom toolbar space, a 16px gutter, filenames and 2px pane borders distinguish the documents; the active border uses the pale accent color. The sync control uses a 34 × 34 button and 20 × 20 icon, enabled for exactly two selected tabs. More than two tabs disable fullscreen while keeping its explanatory tooltip available.
+Proofreading is fullscreen-only, comparing exactly two checked tabs in fixed left/right panes. At least 20px screen margins, 76px bottom toolbar space, a 16px gutter, filenames and 2px pane borders distinguish the documents; the active border uses the pale accent color. The sync control uses a 32 × 32 button and 20 × 20 icon, enabled for exactly two selected tabs. More than two tabs disable fullscreen while keeping its explanatory tooltip available.
 
 The application icon uses a white folded PDF document, red PDF lettering, and a blue open-book badge at the lower right. Its vector source is `src/repdf/assets/repdf.svg`; run `uv run python scripts/render_app_icon.py` to generate the 1024px PNG, multi-size ICO, and size preview. Window, recent-document Shell links, and packaged icons share `fitted_icon()` optical sizing. Windows refreshes Shell caches only when the persistent ICO content changes.
 
