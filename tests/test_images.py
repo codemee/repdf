@@ -450,6 +450,8 @@ def test_missing_or_failed_svg_converter_keeps_pdf_and_png(tmp_path, monkeypatch
 
     source = tmp_path / 'source.pdf'
     image_pdf(source)
+    # Isolate the missing-tool scenario from a Mac's Homebrew fallback paths.
+    monkeypatch.setattr('sys.platform', 'linux')
     monkeypatch.setattr(shutil, 'which', lambda _name: None)
     result = extract_region(source, 0, (.1, .1), (.9, .9), tmp_path / 'region.png')
     assert Path(result['path']).is_file()
