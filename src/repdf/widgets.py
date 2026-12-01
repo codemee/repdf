@@ -299,7 +299,7 @@ class PagePreviewLabel(DragLabel):
         self._press_position = None
         self.setCursor(Qt.CursorShape.PointingHandCursor if self.image_mode else Qt.CursorShape.CrossCursor if self.region_mode else Qt.CursorShape.IBeamCursor if enabled else
                        Qt.CursorShape.OpenHandCursor if self.draggable else Qt.CursorShape.ArrowCursor)
-        self.setToolTip(tr('點選內嵌圖片並另存為 PNG') if self.image_mode else tr('框選區域並以 OCR 複製文字') if self.region_mode else tr('拖曳選取文字並複製到剪貼簿') if enabled else
+        self.setToolTip(tr('點選內嵌圖片另存 PNG，或拖曳框選匯出 PDF／SVG／PNG') if self.image_mode else tr('框選區域並以 OCR 複製文字') if self.region_mode else tr('拖曳選取文字並複製到剪貼簿') if enabled else
                         tr('拖曳到另一頁可調整順序') if self.draggable else '')
         self.update()
 
@@ -398,7 +398,7 @@ class PagePreviewLabel(DragLabel):
             self._selection_end = event.position().toPoint()
             distance = (self._selection_end - self._selection_start).manhattanLength()
             clicked_image = self.image_mode and distance < QApplication.startDragDistance()
-            selected_text = not self.image_mode and distance >= QApplication.startDragDistance()
+            selected_text = distance >= QApplication.startDragDistance()
             if clicked_image or selected_text:
                 self.text_selected.emit(self._selection_start, self._selection_end)
             self._selecting = False
@@ -437,7 +437,7 @@ class PagePreviewLabel(DragLabel):
                                         (right - left) * self.width(), (bottom - top) * self.height()))
                 painter.fillPath(path, color)
             painter.end()
-        if not self.text_mode or self.image_mode:
+        if not self.text_mode:
             self._paint_trim_mask()
             return
         painter = QPainter(self)
@@ -453,7 +453,7 @@ class PagePreviewLabel(DragLabel):
         elif self._selection_start is not None and self._selection_end is not None:
             rectangle = QRect(self._selection_start, self._selection_end).normalized().intersected(self.rect())
             painter.fillRect(rectangle, highlight)
-            if self.region_mode:
+            if self.region_mode or self.image_mode:
                 painter.setPen(self.palette().highlight().color())
                 painter.drawRect(rectangle.adjusted(0, 0, -1, -1))
         painter.end()

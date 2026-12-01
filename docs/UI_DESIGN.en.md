@@ -166,10 +166,11 @@ Text buttons, whole checkboxes, and the tab bar do not have a single fixed heigh
 | Insertion indicator | 2px dashed accent border, radius 8 |
 | Text highlight | Accent color, alpha 90/255, approximately 35% opacity |
 | Region OCR selection | Same translucent fill, plus accent outline |
+| Image extraction notice | Centred accent-coloured rounded notice with a spinning arc updated every 40ms and “Extracting graphics…”; dismissed on completion or cancellation |
 | Normal page cursor | Hand when draggable |
 | Text selection cursor | I-beam |
 | Region OCR cursor | Crosshair |
-| Extract image cursor | Pointing hand; clicking saves the full embedded raster image |
+| Extract image cursor | Pointing hand; click for the full embedded raster image, drag a rectangle for PDF/SVG/PNG |
 
 “Page range…” opens a dialog with a `1,3,5-8` example and explains that applying replaces the document's selection. Invalid input shows a text error and disables confirmation; cancelling preserves selection. Regular and fullscreen headers share the operation and use original physical PDF page numbers.
 

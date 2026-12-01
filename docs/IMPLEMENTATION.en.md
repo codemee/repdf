@@ -33,7 +33,7 @@ RePDF is a Python desktop application for Windows and macOS. Its main features a
 1. Open multiple PDFs in checkable, reorderable, closable tabs.
 2. Load previews around visible pages, with zoom, fullscreen, search, bookmarks, links, and page navigation.
 3. Configure ranges, printers, and paper in an integrated print window, then preview and print page by page.
-4. Copy selected text, recognize text with OCR, and extract embedded raster images.
+4. Copy selected text, recognize text with OCR, extract embedded raster images, and export regions as PDF/SVG/PNG.
 5. Rearrange tabs and pages, then export or split selected pages.
 
 The environment is managed with `uv` and requires Python 3.11 or later. After cloning, run these commands in the project directory:
@@ -146,7 +146,7 @@ Dragging a tab out of its strip carries its document ID. Dropping on a pane's le
 - `LoadPdfTask.password_required` identifies the document and whether the password was incorrect. The GUI queues requests and shows one `PdfPasswordDialog` at a time.
 - Accepted passwords are stored in `DocumentView.password` before retrying. Canceling removes only that tab and completes its batch cleanup.
 - Input is masked by default with an option to reveal it, and is cleared after the dialog closes. Passwords are not written to QSettings, command lines, or logs.
-- Preview, fullscreen, text, region OCR, and image requests carry passwords through existing local communication. PDFium opens the original file; no decrypted temporary PDF is created.
+- Preview, fullscreen, text, region OCR, and native image requests carry passwords through existing local communication. PDFium opens the original file; no decrypted temporary PDF is created for these operations. Region export creates an unencrypted temporary region PDF, cleaned up on completion or cancellation.
 - `DocumentSelection` carries a password field excluded from repr. Each export source uses its own password. Outputs are always unencrypted, explicitly stated in dialogs and completion messages.
 - Closing a file/application clears document password references and cancels queued tasks/password requests. Load/export tasks release references after completion; the backend also removes password fields and input-line references after each request.
 - `pypdf[crypto]` brings in `cryptography` for AES-128/AES-256 support. Output password configuration is not provided.
@@ -599,3 +599,11 @@ Tab sorting: DocumentTabs adds ascending/descending filename actions after a sep
 Fullscreen page navigation: FullscreenPageNavigation adds an independent page field and total count to the floating toolbar rather than reparenting status-bar controls. Owner page updates refresh it without overwriting unsubmitted edits; switching proofreading focus resets edits and updates the range. Enter validates an original PDF page number, checks ProofreadingController.allow_page(), then uses viewer.show_page(). Escape cancels input without exiting fullscreen; arrows and Home/End remain text-editing keys inside QLineEdit. Out-of-range synchronization retains both page positions and the existing message dialog.
 
 Fullscreen page navigation is placed at the far right. Only proofreading floating mode bars add the synchronization action; ordinary fullscreen does not create that button. The shared QAction visibility is unchanged so the main-toolbar proofreading entry remains available.
+
+### Region image export
+
+Image extraction retains native raster clicks and handles drags through the background `extract_image` request with a `region` field. `images.extract_region()` maps normalized displayed coordinates through the effective PDFium page box and rotation. pypdf copies the selected page, applies the annotation change snapshot and sets all five page boxes, preserving vectors and text; outside content is not removed. PNG renders the same region PDF at 300 DPI with a 30-million-pixel cap. The GUI defaults to PDF and retains source overwrite protection and atomic publication from a sibling temporary file. Cancellation, mode changes, closed tabs and stale results clean up all region temporary files.
+
+SVG is optional; the desktop and Python packages do not bundle its converter. It uses the separately installed Poppler `pdftocairo -svg` in the worker, rejecting text, tspan, textPath and font elements. Missing or failing conversion leaves PDF/PNG available; selecting SVG reports the error and installation instructions.
+
+`ExtractionNotice` paints a prominent spinner at 40ms intervals in the regular or fullscreen window, tracked by generation and dismissed on completion, failure, mode changes, tab closure or replacement requests.

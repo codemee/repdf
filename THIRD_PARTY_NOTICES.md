@@ -35,6 +35,10 @@ See [the package table](third_party/package-table.md),
   [models.json](third_party/models.json). All ten reviewed weights have
   Apache-2.0 licensing evidence; the full Apache license and model notices
   are preserved under `third_party/notices/`.
+- SVG export can invoke a separately installed Poppler/Cairo `pdftocairo`
+  command. Poppler and its dependencies are not bundled in the desktop or
+  Python distributions and are not part of the Python lockfile inventory.
+  They retain the licenses supplied by their own distributors.
 - CPython uses its PSF license and included historical notices. The desktop
   license collection includes the license supplied with the actual build
   interpreter. Operating-system libraries and user-installed fonts are not

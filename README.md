@@ -9,6 +9,8 @@ RePDF 代表 **Read the PDF**，命令與 Python 套件名稱為 `repdf`。這�
 - **支援規則表達式的搜尋**：可搜尋目前、勾選、所有標籤頁，或目前標籤所在資料夾的 PDF，並切換規則表達式、區分大小寫及僅限單字。點選搜尋結果即可跳到對應頁面，並以螢光筆效果標示命中文字。
 - **直接擷取 PDF 內嵌圖片**：以滑鼠點選內嵌的點陣圖片，即可另存為 PNG，保留圖片的原始像素尺寸與透明度，不受閱讀時的縮放比例影響。
 
+- **框選擷取向量圖**：拖曳框選頁面區域，可匯出 PDF、SVG 或 PNG；SVG 的文字轉成路徑，擷取期間顯示旋轉動畫。
+
 ## 安裝與啟動
 
 ### 1. 下載發布的執行檔／App（建議）
@@ -34,6 +36,12 @@ repdf
 - 需要 Python 3.11 以上版本；uv 可在需要時下載適用的 Python。
 - 也可使用 Release 的 `repdf` wheel 下載網址安裝。
 - 若終端機找不到 `repdf`，執行 `uv tool update-shell` 後重新開啟終端機。
+
+### 3. SVG 匯出（選用）
+
+SVG 匯出需要另外安裝 Poppler；桌面套件與 PyPI 套件都不內附此工具。Windows 使用 `scoop install poppler`，macOS／Linux 使用 `brew install poppler`。安裝後重新啟動 RePDF，讓程式能找到 `pdftocairo`；macOS 也會檢查 Homebrew 的預設安裝位置。
+
+未安裝 Poppler 時仍可匯出 PDF／PNG；選擇 SVG 會顯示安裝提示。
 
 ## 操作方式
 
@@ -61,7 +69,7 @@ repdf
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-overflow-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-overflow.png" width="24" alt="Windows overflow"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-more-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-more.png" width="24" alt="更多"></picture> | 更多 | 視窗寬度不足時，開啟放不下的工具。 | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-copy-text-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-copy-text.png" width="24" alt="複製文字圖示"></picture> | 複製文字 | 啟用後拖曳選取文字，放開滑鼠即複製到剪貼簿；選取的文字會顯示高亮。 | 啟用後：<kbd>Ctrl</kbd>+<kbd>A</kbd>（macOS：<kbd>⌘</kbd>+<kbd>A</kbd>） |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-ocr-region-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-ocr-region.png" width="24" alt="區域 OCR 圖示"></picture> | 區域 OCR | 拖曳矩形框選頁面或圖片，放開滑鼠後辨識並複製文字。 | — |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image.png" width="24" alt="擷取圖片圖示"></picture> | 擷取圖片 | 啟用後點選內嵌點陣圖片，再選擇位置另存為 PNG。 | — |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image.png" width="24" alt="擷取圖片圖示"></picture> | 擷取圖片 | 啟用後點選內嵌點陣圖片另存 PNG，或拖曳框選區域匯出 PDF／SVG／PNG。 | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-bookmarks-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-bookmarks.png" width="24" alt="書籤圖示"></picture> | 書籤 | 在左側章節樹展開或收合書籤，點選章節即可跳頁。 | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-annotations-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-annotations.png" width="24" alt="註解圖示"></picture> | 註解 | 在左側列出註解，點選即可跳至對應頁面。 | <kbd>Alt</kbd>+<kbd>D</kbd> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-search-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-search.png" width="24" alt="搜尋文字圖示"></picture> | 搜尋文字 | 在右側窗格搜尋文字，上方以「檔名／筆數」表格選檔案，下方以「頁碼／段落」表格選命中項目，單擊即可跳頁並高亮。 | Windows／Linux：<kbd>Ctrl</kbd>+<kbd>F</kbd>；macOS：<kbd>⌘</kbd>+<kbd>F</kbd> |
@@ -314,9 +322,14 @@ repdf
 - 啟用時按鈕以 hover 底色標示，圖示線條維持原色，不顯示外框；關閉後恢復拖放排序。
 - 複製文字：啟用後拖曳選取，放開滑鼠即可複製；掃描影像中的文字請使用區域 OCR。
 - 區域 OCR：啟用後拖曳矩形範圍，放開滑鼠後辨識並複製；空白範圍保留原剪貼簿。
-- 擷取圖片：啟用後點選內嵌點陣圖片，再選擇位置另存為 PNG。
+- 擷取圖片：啟用後點選內嵌點陣圖片另存 PNG，或拖曳框選區域匯出 PDF／SVG／PNG。
 - 圖片保留原始像素尺寸並套用透明遮罩，不受預覽縮放影響。
-- 輸出完整內嵌圖片，不套用頁面上的旋轉或裁切，也不包含周圍文字與向量圖形。
+- 點選輸出完整內嵌圖片，不套用頁面上的旋轉或裁切，也不包含周圍文字與向量圖形。
+- 框選取圖：拖曳矩形區域，放開滑鼠後，在儲存視窗的檔案類型選擇 PDF、SVG 或 PNG。一般預覽與全螢幕都支援，輸出依頁面旋轉與框選位置取得內容。
+- PDF 保留原有向量、文字及註解，以頁面框裁切顯示範圍；框外內容仍可能保留在檔案內。
+- 「SVG 向量圖・文字轉路徑」將文字轉成字形輪廓，不依賴開啟端的字型；內嵌點陣圖片仍維持圖片。此格式需要 Poppler，安裝方式見上方「SVG 匯出（選用）」。
+- 框選的 PNG 以 300 DPI 輸出，超過 3,000 萬像素時降低解析度。
+- 擷取中在視窗中央顯示強調色提示與旋轉動畫；完成、失敗、切換模式或關頁時自動收起。
 - 點到空白處會顯示提示；同一位置有多張圖片時，選取最後繪製的圖片。
 - 掃描頁面通常會擷取整張掃描圖，無法從中直接分離照片或圖表。
 - OCR 預設支援繁體中文、簡體中文、英文、日文及多種拉丁字母語言。點「區域 OCR」旁的箭頭，可選韓文、泰文、俄文／烏克蘭文、阿拉伯文與印地文／尼泊爾文；另提供希臘文、泰米爾文與泰盧固文。

@@ -209,9 +209,13 @@ class RenderService(QObject):
             self._start_next()
 
     def request_image(self, source: Path, page: int, point, output_dir: Path,
-                      generation: int, document_id: int, *, password: str | None = None) -> None:
+                      generation: int, document_id: int, *, password: str | None = None,
+                      region=None, annotation_changes=()) -> None:
         payload = {"type": "extract_image", "source": str(source), "page": page,
                    "point": point, "output_dir": str(output_dir), "generation": generation}
+        if region is not None:
+            payload["region"] = region
+            payload["annotation_changes"] = annotation_changes
         if password is not None:
             payload['password'] = password
         with self._lock:

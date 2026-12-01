@@ -61,6 +61,7 @@ from repdf.icons import toolbar_icon
 from repdf.theme import ThemeController
 from repdf.preferences import LanguageController, migrate_preferences
 from repdf.renderer import RenderService, start_render_backend
+from repdf.extraction_notice import ExtractionNotice
 from repdf.widgets import PageCard, PageGrid, PageGridLayout, PdfPasswordDialog
 from repdf.page_selection import choose_page_range
 from repdf.toolbar import OverflowToolBar
@@ -453,6 +454,7 @@ class MainWindow(QMainWindow):
         self._text_requests = {}
         self._ocr_generations = {}
         self._image_requests = {}
+        self._image_notices = {}
         self._active_tasks = set()
         self._load_batches = {}
         self._password_queue = []
@@ -899,7 +901,7 @@ class MainWindow(QMainWindow):
         self.extract_image_action = QAction(tr('擷取圖片'), self)
         self.extract_image_action.setCheckable(True)
         self.extract_image_action.setEnabled(False)
-        self.extract_image_action.setToolTip(tr('擷取圖片：點選頁面中的內嵌點陣圖片，另存為 PNG。'))
+        self.extract_image_action.setToolTip(tr('擷取圖片：點選內嵌圖片另存 PNG；拖曳框選區域可匯出保留向量的 PDF、SVG（文字轉路徑）或 PNG。'))
         self.extract_image_action.toggled.connect(self._set_image_mode)
         self.bookmark_action = QAction(tr('書籤'), self)
         self.bookmark_action.setCheckable(True)
@@ -1298,6 +1300,8 @@ class MainWindow(QMainWindow):
         self._text_requests.clear()
         self._ocr_generations.clear()
         self._image_requests.clear()
+        for generation in list(self._image_notices):
+            self._dismiss_image_notice(generation)
 
     def _copy_text_selection(self, doc, page_index, label, start, end, *, copy=True) -> None:
         self.document_text.cancel()
@@ -1307,7 +1311,7 @@ class MainWindow(QMainWindow):
             return
         if self.extract_image_action.isChecked():
             if copy:
-                self._request_image(doc, page_index, label, end)
+                self._request_image(doc, page_index, label, end, start=start)
             return
         region = self.region_ocr_action.isChecked()
         if region and not copy:
@@ -1330,20 +1334,39 @@ class MainWindow(QMainWindow):
         if copy:
             self.statusBar().showMessage(tr('正在辨識選取區域…') if region else tr('正在擷取文字…'))
 
-    def _request_image(self, doc, page_index, label, point):
+    def _dismiss_image_notice(self, generation):
+        notice = self._image_notices.pop(generation, None)
+        if notice is not None and isValid(notice):
+            notice.hide()
+            notice.deleteLater()
+
+    def _request_image(self, doc, page_index, label, point, *, start=None):
+        region = None
+        if start is not None and (point - start).manhattanLength() >= QApplication.startDragDistance():
+            if start.x() == point.x() or start.y() == point.y():
+                return
+            region = ((start.x() / label.width(), start.y() / label.height()),
+                      (point.x() / label.width(), point.y() / label.height()))
         self._next_generation += 1
         generation = self._next_generation
+        for key, value in list(self._image_requests.items()):
+            if value[0] == doc.document_id:
+                self._dismiss_image_notice(key)
         self._image_requests = {key: value for key, value in self._image_requests.items()
                                 if value[0] != doc.document_id}
         self._image_requests[generation] = (doc.document_id, page_index, label)
+        notice = ExtractionNotice(label.window())
+        self._image_notices[generation] = notice
+        notice.show()
         self.render_service.request_image(
             doc.source_path, page_index,
             (point.x() / label.width(), point.y() / label.height()),
             Path(self.preview_temp.name), generation, -1_000_000 - doc.document_id,
-            password=doc.password)
-        self.statusBar().showMessage(tr('正在擷取圖片…'))
+            password=doc.password, region=region, annotation_changes=doc.annotation_store.changes() if region else ())
+        self.statusBar().showMessage(tr('正在擷取圖形…'))
 
     def _accept_image(self, generation, payload):
+        self._dismiss_image_notice(generation)
         request = self._image_requests.pop(generation, None)
         result = payload.get('image')
         path = Path(self.preview_temp.name) / f'g{generation}-image.png'
@@ -1361,36 +1384,63 @@ class MainWindow(QMainWindow):
                 raise ValueError(tr('圖片擷取結果無效'))
             parent = self._fullscreen_preview or self
             suggested = doc.source_path.with_name(f'{doc.source_path.stem}_p{page_index + 1}_image.png')
-            filename, _ = QFileDialog.getSaveFileName(
-                parent, tr('儲存擷取的圖片'), str(suggested), tr('PNG 圖片 (*.png)'))
+            region = result.get('region', False)
+            pdf_filter = tr('PDF 向量圖 (*.pdf)')
+            svg_filter = tr('SVG 向量圖・文字轉路徑 (*.svg)')
+            if region:
+                suggested = suggested.with_suffix('.pdf')
+                if Path(result.get('pdf_path', '')) != path.with_suffix('.pdf') or not path.with_suffix('.pdf').is_file():
+                    raise ValueError(tr('圖片擷取結果無效'))
+            filename, selected_filter = QFileDialog.getSaveFileName(
+                parent, tr('儲存擷取的圖片'), str(suggested),
+                pdf_filter + ';;' + svg_filter + ';;' + tr('PNG 圖片 (*.png)') if region else tr('PNG 圖片 (*.png)'))
             if not filename:
                 self.statusBar().showMessage(tr('已取消儲存圖片'))
                 return
             destination = Path(filename)
-            if destination.suffix.lower() != '.png':
-                destination = Path(str(destination) + '.png')
+            suffix = '.png'
+            if region:
+                if destination.suffix.lower() in ('.pdf', '.svg', '.png'):
+                    suffix = destination.suffix.lower()
+                else:
+                    filters = {svg_filter: '.svg', tr('PNG 圖片 (*.png)'): '.png'}
+                    suffix = filters.get(selected_filter, '.pdf')
+            if destination.suffix.lower() != suffix:
+                destination = Path(str(destination) + suffix)
                 if destination.exists() and QMessageBox.question(
                     parent, tr('覆蓋圖片'), tr('檔案已存在，是否覆蓋？\n{p0}', p0=destination),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                     return
+            if suffix == '.svg':
+                if not result.get('svg_path'):
+                    raise ValueError(localize_text(result.get('svg_error', tr('SVG 轉換結果無效。'))))
+                if Path(result['svg_path']) != path.with_suffix('.svg') or not path.with_suffix('.svg').is_file():
+                    raise ValueError(tr('SVG 轉換結果無效。'))
             if destination.resolve() in {item.source_path.resolve() for item in self.documents.values()}:
                 raise ValueError(tr('輸出檔案不可覆蓋來源 PDF。'))
             with tempfile.NamedTemporaryFile(prefix='.repdf-image-', suffix='.tmp',
                                              dir=destination.parent, delete=False) as temporary:
                 pending = Path(temporary.name)
             try:
-                shutil.copyfile(path, pending)
+                shutil.copyfile(path.with_suffix(suffix), pending)
                 pending.replace(destination)
             finally:
                 pending.unlink(missing_ok=True)
-            self.statusBar().showMessage(tr('已儲存圖片（{p0} × {p1}）：{p2}',
-                                           p0=result['width'], p1=result['height'], p2=destination))
+            if suffix == '.svg':
+                self.statusBar().showMessage(tr('已儲存 SVG（文字已轉為路徑）：{p0}', p0=destination))
+            elif suffix == '.pdf':
+                self.statusBar().showMessage(tr('已儲存向量 PDF：{p0}', p0=destination))
+            else:
+                self.statusBar().showMessage(tr('已儲存圖片（{p0} × {p1}）：{p2}',
+                                               p0=result['width'], p1=result['height'], p2=destination))
         except Exception as exc:
             self.statusBar().showMessage(tr('無法擷取圖片：{p0}', p0=exc))
             QMessageBox.warning(self._fullscreen_preview or self, tr('無法擷取圖片'), str(exc))
         finally:
             path.unlink(missing_ok=True)
+            path.with_suffix('.pdf').unlink(missing_ok=True)
+            path.with_suffix('.svg').unlink(missing_ok=True)
 
     def _toggle_fullscreen_preview(self) -> None:
         if self._fullscreen_preview is not None:
@@ -1912,6 +1962,9 @@ class MainWindow(QMainWindow):
         self.render_service.release_document(doc.document_id, doc.source_path)
         self._text_requests = {generation: request for generation, request in self._text_requests.items()
                                if request[0] != doc.document_id}
+        for generation, request in list(self._image_requests.items()):
+            if request[0] == doc.document_id:
+                self._dismiss_image_notice(generation)
         self._image_requests = {generation: request for generation, request in self._image_requests.items()
                                 if request[0] != doc.document_id}
         for generation, document_id in list(self._render_documents.items()):
@@ -1950,6 +2003,7 @@ class MainWindow(QMainWindow):
             return
         if generation in self._image_requests:
             if payload.get('type') in {'done', 'error'}:
+                self._dismiss_image_notice(generation)
                 self._image_requests.pop(generation, None)
                 if payload.get('type') == 'error':
                     self.statusBar().showMessage(tr('無法擷取圖片：{p0}', p0=payload.get('message', '')))
@@ -2140,6 +2194,8 @@ class MainWindow(QMainWindow):
                     return
                 self._discard_on_close.add(doc.document_id)
         self._closing = True
+        for generation in list(self._image_notices):
+            self._dismiss_image_notice(generation)
         self.settings.setValue('ui/workspace', json.dumps(self.workspace.state()))
         QApplication.instance().removeEventFilter(self.workspace)
         QApplication.instance().removeEventFilter(self)

@@ -9,6 +9,8 @@ RePDF stands for **Read the PDF**. Its command and Python package name are `repd
 - **Search with regular expressions**: Search the current tab, checked tabs, all tabs, or PDFs in the current tab’s folder, with regular expression, case-sensitive, and whole-word options. Click a result to jump to its page and highlight the matching text.
 - **Extract embedded PDF images directly**: Click an embedded raster image to save it as a PNG, preserving its original pixel dimensions and transparency regardless of the reading zoom level.
 
+- **Extract vector regions**: Drag a rectangle to export PDF, SVG or PNG. SVG text becomes paths, with an animated spinner during extraction.
+
 ## Install and launch
 
 ### 1. Download the desktop app (recommended)
@@ -33,6 +35,12 @@ repdf
 - Python 3.11 or later is required. uv can download a suitable Python version when needed.
 - You can also install using the download URL of a `repdf` wheel from a release.
 - If your terminal cannot find `repdf`, run `uv tool update-shell` and reopen the terminal.
+
+### 3. SVG export (optional)
+
+SVG export requires a separate Poppler installation; it is not bundled with the desktop or PyPI packages. Use `scoop install poppler` on Windows, or `brew install poppler` on macOS/Linux. Restart RePDF after installation so it can find `pdftocairo`; on macOS it also checks the default Homebrew locations.
+
+PDF/PNG export remains available without Poppler. Selecting SVG displays installation instructions if the converter is missing.
 
 ## Using RePDF
 
@@ -60,7 +68,7 @@ The controls are described below. Hover over a control to see its tooltip, inclu
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-overflow-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-overflow.png" width="24" alt="Windows overflow"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-more-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-more.png" width="24" alt="More"></picture> | More | Open controls that do not fit in a narrow window. | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-copy-text-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-copy-text.png" width="24" alt="Copy text"></picture> | Copy text | Drag to select text, then release to copy it to the clipboard. Selected text is highlighted. | When enabled: <kbd>Ctrl</kbd>+<kbd>A</kbd> (macOS: <kbd>⌘</kbd>+<kbd>A</kbd>) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-ocr-region-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-ocr-region.png" width="24" alt="Region OCR"></picture> | Region OCR | Draw a rectangle over a page or image, then release to recognize and copy the text. | — |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image.png" width="24" alt="Extract image"></picture> | Extract image | Enable this mode, click an embedded raster image, and choose where to save it as a PNG. | — |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-extract-image.png" width="24" alt="Extract image"></picture> | Extract image | Click an embedded raster image for PNG, or drag a region to export PDF/SVG/PNG. | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-bookmarks-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-bookmarks.png" width="24" alt="Bookmarks"></picture> | Bookmarks | Expand or collapse the chapter tree on the left. Click a chapter to jump to it. | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-annotations-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-annotations.png" width="24" alt="Annotations"></picture> | Annotations | List comments in the left pane. Click one to jump to its page. | <kbd>Alt</kbd>+<kbd>D</kbd> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-search-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-search.png" width="24" alt="Search text"></picture> | Search text | Search in the right pane. Select a filename/count row above and a page/paragraph row below to navigate and highlight matches. | Windows/Linux: <kbd>Ctrl</kbd>+<kbd>F</kbd>; macOS: <kbd>⌘</kbd>+<kbd>F</kbd> |
@@ -316,7 +324,12 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 - Region OCR: draw a rectangle, then release to recognize and copy text. An empty region leaves the clipboard unchanged.
 - Extract image: click an embedded raster image and choose where to save it as a PNG.
 - Images retain their original pixel dimensions and use their transparency masks, independently of preview zoom.
-- The full embedded image is exported, without page-level rotation or cropping, surrounding text, or vector graphics.
+- Clicking exports the full embedded image, without page-level rotation or cropping, surrounding text, or vector graphics.
+- Region export: drag a rectangle and release, then choose PDF, SVG or PNG in the save dialog's file-type selector. This works in regular preview and fullscreen and respects page rotation and the selected area.
+- PDF preserves existing vectors, text and annotations using page-box cropping. Content outside the rectangle may remain in the file.
+- **SVG with outlined text** converts text to glyph paths, so the receiving device needs no matching fonts. Embedded raster images remain raster. This format requires Poppler; see “SVG export (optional)” above.
+- Region PNG uses 300 DPI, reduced when the output would exceed 30 million pixels.
+- A prominent accent-coloured notice and animated spinner appear in the centre of the window during extraction, disappearing on completion, failure, mode changes or tab closure.
 - Clicking an empty area displays a message. If images overlap, the last-painted image is selected.
 - Scanned pages usually yield the whole scanned image; photos or charts within it cannot be directly separated.
 - OCR defaults to Traditional Chinese, Simplified Chinese, English, Japanese, and multiple Latin-script languages. Use the arrow beside Region OCR to select Korean, Thai, Russian/Ukrainian, Arabic, or Hindi/Nepali. Greek, Tamil, and Telugu are also available.

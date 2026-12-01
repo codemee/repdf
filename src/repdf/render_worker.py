@@ -12,7 +12,7 @@ from typing import TextIO
 import pypdfium2 as pdfium
 
 from repdf.ocr import OcrError, OcrModelMissing, recognize_region, recognize_selection, suspicious_text
-from repdf.images import extract_clicked_image
+from repdf.images import extract_clicked_image, extract_region
 from repdf.pdf_navigation import read_bookmarks, read_page_label, read_page_links, resolve_destination
 from repdf.pdf_annotations import read_annotations
 
@@ -307,8 +307,13 @@ def serve(
                 elif request.get('type') == 'extract_image':
                     generation = int(request['generation'])
                     destination = Path(request['output_dir']) / f"g{generation}-image.png"
-                    result = extract_clicked_image(Path(request['source']), int(request['page']),
-                                                   request['point'], destination, password=request.get('password'))
+                    if 'region' in request:
+                        result = extract_region(Path(request['source']), int(request['page']),
+                                                *request['region'], destination, password=request.get('password'),
+                                                annotation_changes=request.get('annotation_changes', ()))
+                    else:
+                        result = extract_clicked_image(Path(request['source']), int(request['page']),
+                                                       request['point'], destination, password=request.get('password'))
                     print(json.dumps({'type': 'image', 'generation': generation, 'image': result}),
                           file=output_stream, flush=True)
                 elif request.get('type') == 'ocr_region':
