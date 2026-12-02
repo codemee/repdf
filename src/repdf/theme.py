@@ -93,7 +93,8 @@ class ThemeController(QObject):
             QFrame#documentPaneFrame {{ background: palette(window); border: 1px solid {pane_border};
                                         border-radius: 8px; }}
             QFrame#paneTabSeparator {{ background: {border}; border: none; }}
-            QFrame#compactAnnotationSeparator, QFrame#toolbarSeparator {{ background: {border}; border: none; }}
+            QFrame#compactAnnotationSeparator, QFrame#toolbarSeparator,
+            QFrame#statusControlSeparator {{ background: {border}; border: none; }}
             QFrame#comparisonPane {{ border: 2px solid {border}; border-radius: 8px; }}
             QFrame#comparisonPane[activePane="true"] {{ border-color: {pane_accent}; }}
             QWidget#pageCardHeader, QWidget#fullscreenPageHeader {{
@@ -168,6 +169,12 @@ class ThemeController(QObject):
                 border: 1px solid {border}; border-radius: 6px; padding: 4px; }}
             QStatusBar {{ background: palette(window); border: none; }}
             QStatusBar::item {{ border: none; }}
+            QLineEdit#pageNumberInput, QLineEdit#bookPageNumberInput {{ background: transparent; color: palette(window-text);
+                border: 1px solid transparent; border-radius: 4px; padding: 0 4px;
+                selection-background-color: {slider_fill}; selection-color: palette(highlighted-text); }}
+            QLineEdit#pageNumberInput:hover, QLineEdit#bookPageNumberInput:hover {{ background: {hover}; border-color: {border}; }}
+            QLineEdit#pageNumberInput:focus, QLineEdit#bookPageNumberInput:focus {{ background: {card}; border-color: {slider_fill}; }}
+            QLineEdit#pageNumberInput:disabled, QLineEdit#bookPageNumberInput:disabled {{ background: transparent; color: {disabled}; border-color: transparent; }}
             QScrollBar:vertical {{ background: {scrollbar_track}; width: 10px; margin: 2px; }}
             QScrollBar:horizontal {{ background: {scrollbar_track}; height: 10px; margin: 2px; }}
             QScrollBar::handle {{ background: {scrollbar_handle}; border-radius: 3px;

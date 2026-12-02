@@ -50,6 +50,7 @@ class DocumentTextCopy(QObject):
         super().__init__(owner)
         self.owner = owner
         self.service = None
+        self._idle_service = None
         self.generation = 0
         self.document_id = None
         self.order = []
@@ -84,9 +85,13 @@ class DocumentTextCopy(QObject):
             service.close(terminate_tree=True)
             service.deleteLater()
 
-    def cancel(self):
+    def cancel(self, *, keep_idle=False):
         self.generation += 1
         self._end_service()
+        if not keep_idle and self._idle_service is not None:
+            self._idle_service.close(terminate_tree=True)
+            self._idle_service.deleteLater()
+            self._idle_service = None
         doc = self.owner.documents.get(self.document_id)
         if doc is not None:
             for card in doc.page_cards:
@@ -100,22 +105,31 @@ class DocumentTextCopy(QObject):
         self.rects.clear()
 
     def start(self, doc):
-        self.cancel()
+        self.cancel(keep_idle=True)
         self.document_id = doc.document_id
         self.order = list(doc.page_order)
         self.copy_result = True
         # Invalidate an earlier drag selection so it cannot overwrite this copy.
         self.owner._text_requests.clear()
+        self.owner.statusBar().showMessage(tr('正在擷取整份 PDF 的文字…'))
         try:
-            self.service = RenderService(start_render_backend(), self)
-            self.service.message.connect(self.receive, Qt.ConnectionType.QueuedConnection)
+            self._ensure_service()
             self.service.request_search({'type': 'copy_document', 'generation': self.generation,
                 'document_id': doc.document_id, 'source': str(doc.source_path),
                 'password': doc.password, 'pages': self.order})
-            self.owner.statusBar().showMessage(tr('正在擷取整份 PDF 的文字…'))
         except Exception as exc:
             self.cancel()
             self.owner.statusBar().showMessage(tr('全文複製失敗：{message}', message=str(exc)))
+
+    def _ensure_service(self):
+        if self.service is not None:
+            return
+        self.service, self._idle_service = self._idle_service, None
+        if self.service is not None and self.service.unavailable:
+            self._end_service()
+        if self.service is None:
+            self.service = RenderService(parent=self, start_backend=start_render_backend)
+            self.service.message.connect(self.receive, Qt.ConnectionType.QueuedConnection)
 
     def apply_label(self, label, doc, page):
         if self.document_id == doc.document_id and page in self.rects:
@@ -131,9 +145,7 @@ class DocumentTextCopy(QObject):
             a, b, start, end = b, a, end, start
         self.texts.clear()
         self.rects.clear()
-        if self.service is None:
-            self.service = RenderService(start_render_backend(), self)
-            self.service.message.connect(self.receive, Qt.ConnectionType.QueuedConnection)
+        self._ensure_service()
         self.service.request_search({'type': 'copy_document', 'generation': self.generation,
             'document_id': doc.document_id,
             'source': str(doc.source_path), 'password': doc.password, 'pages': self.order[a:b + 1],
@@ -155,7 +167,7 @@ class DocumentTextCopy(QObject):
             self.owner.statusBar().showMessage(tr('擷取全文：第 {page} / {total} 頁', page=payload['position'], total=payload['total']))
         elif kind == 'done':
             if self.copy_result:
-                self._end_service()
+                self._idle_service, self.service = self.service, None
             text = '\n\n'.join(self.texts[page] for page in self.order if self.texts.get(page, '').strip())
             self.texts.clear()
             if text:

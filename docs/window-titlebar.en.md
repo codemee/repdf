@@ -179,7 +179,7 @@ The group panel is a feature of RePDF's `OverflowToolBar`, shared by Windows and
 
 The settings button can first be added to the toolbar; the controller then removes its QWidgetAction from the toolbar and puts the original button at the right end of the top QHBoxLayout and calls `show()`. The `_menu_buttons` used here is an internal data structure of `OverflowToolBar`, not a standard QToolBar API; a project that creates the settings button inside the top container from the start can skip the removal step.
 
-The container keeps a 12 right margin so the settings button's right edge aligns with the content pane. Only separators and normal spacing sit between groups; there is no expanding spacer before the zoom percentage, so leftover space naturally falls between the tool groups and the fixed settings button.
+The container keeps a 12 right margin so the settings button's right edge aligns with the content pane. Only separators and normal spacing sit between groups; there is no expanding spacer before the viewing tools, so leftover space naturally falls between the tool groups and the fixed settings button.
 
 ## 8. Native handling to keep when porting to Windows
 

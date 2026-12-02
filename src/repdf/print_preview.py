@@ -426,9 +426,14 @@ class PrintPreviewDialog(QDialog):
         self.enable_print(False)
         self.canvas.set_page(QImage(), message=tr('正在產生列印預覽…'))
         try:
+            if self.service is not None and self.service.unavailable:
+                self.service.close(terminate_tree=True)
+                self.service.deleteLater()
+                self.service = None
             if self.service is None:
-                self.temp = tempfile.TemporaryDirectory(prefix='repdf-print-preview-')
-                self.service = RenderService(start_render_backend(), self)
+                if self.temp is None:
+                    self.temp = tempfile.TemporaryDirectory(prefix='repdf-print-preview-')
+                self.service = RenderService(parent=self, start_backend=start_render_backend)
                 self.service.message.connect(self.receive)
             self.service.request_print(page.source, page.page, Path(self.temp.name), self.generation,
                                        password=page.password, preview=True, annotation_changes=page.annotation_changes)

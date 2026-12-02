@@ -29,7 +29,7 @@ The main layout contains the toolbar, document tabs, scrollable reading area, an
 - The left bookmark pane starts at width 260, with margins 8, spacing 6, and tree indentation 16. Its close button uses the same 34 × 34 button and 20 × 20 icon sizes.
 - Below window width 640, bookmarks and the PDF share one pane. Bookmark and search panes are mutually exclusive.
 - Status messages and the permanent page control align with the workspace using 12-point outer margins on both sides. Page-control margins: left 8, right 0, top/bottom 0; spacing 4. The input is 22 high and 44–88 wide depending on the number of page digits.
-- PDF page labels use a single line with a maximum width of 180, shortened further in narrow windows. The full label appears in the tooltip.
+- Book pages use a left-aligned caption and right-aligned input, with a combined maximum width of 180 that shrinks in narrow windows. The tooltip shows the full label; Enter navigates to the entered label.
 
 On Windows the main toolbar doubles as the title bar while retaining native resize borders; Linux keeps its system title bar. A 24 × 24 application icon is centered in a 34 × 42 area, leaving 5 on each side and 9 above and below. Compared with the previous 42px-wide icon container, the first tool button moves 8px closer. Settings and three 46 × 42 caption buttons remain fixed on the right, using standard Windows Segoe glyphs and flat backgrounds. Minimize/maximize hover backgrounds are gray; close is red. Empty toolbar space supports native dragging and double click to maximize/restore; maximize supports Windows 11 Snap Layouts.
 
@@ -39,7 +39,7 @@ On macOS the main toolbar extends into the transparent system title bar, hiding 
 
 The main toolbar fullscreen control uses a 32 × 32 main button with a 14 × 32 right-hand dropdown arrow, spacing 2 and 20 × 20 icons. Its menu offers single page, spread and cover plus spread; the main button and <kbd>F11</kbd> reuse the last mode selected in this session.
 
-The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, the annotation-tools toggle, copy text, OCR, image extraction, export and split on the left. Zoom, Fit and the fullscreen mode dropdown follow directly without an expanding spacer. A **…** settings menu containing PDF registration, default-app status, language and theme stays on the right. Markup, text annotations and drawings use a draggable horizontal floating toolbar with remembered visibility.
+The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, the annotation-tools toggle, copy text, OCR, image extraction, export and split on the left. Fit and the fullscreen mode dropdown follow directly without an expanding spacer. A **…** settings menu containing PDF registration, default-app status, language and theme stays on the right. Markup, text annotations and drawings use a draggable horizontal floating toolbar with remembered visibility.
 
 | Item | Current specification |
 | --- | --- |
@@ -64,9 +64,9 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 | Odd/even checkbox group margins | Left 8, top 0, right 4, bottom 0 |
 | Odd/even checkbox spacing | 8 |
 
-File, selection, and text tools are on the left. Stretchable space separates them from zoom, preview modes, language, and theme controls on the right.
+File, selection, and text tools are on the left. Stretchable space separates them from preview modes, language, and theme controls on the right. Zoom percentage and its slider sit in the status bar before the page controls.
 
-The zoom percentage and slider form one group; Fit, cropped view, synchronized proofreading and fullscreen form another, preventing oversized groups from overflowing early. The Windows and macOS panels share the original actions and menus, with two-way slider synchronization. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
+Zoom percentage and its slider remain in the status bar and stay outside toolbar overflow; the slider shrinks in narrow windows. Fit, cropped view, synchronized proofreading and fullscreen form one toolbar group. The Windows and macOS panels share the original actions and menus. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
 
 ### Tool button states
 
@@ -143,7 +143,10 @@ Shapes do not necessarily fill the canvas. Some circles use `(3, 3, 18, 18)`, fo
 | Checkbox/text spacing | 6 |
 | Checked checkbox background | `#0b57d0` in light; `#a8ed42` in dark |
 | Standard QPushButton | QSS minimum content height 30, padding top/bottom 2 and left/right 12, border 1, radius 5 |
-| Zoom slider | Fixed width 150; automatic height |
+| Zoom slider | Status bar; preferred width 150, minimum 40; automatic height |
+| Status controls | Gap 2 between percentage and slider; a 1 × 16 separator before page controls, with 6 on either side |
+| Status page input | Centered text, transparent background and border, radius 4; subtle hover surface and border, accent border on focus |
+| Book-page label | Left-aligned caption and right-aligned input, reserving space for at least four chapter digits and four page digits; Enter navigates by embedded label and Esc cancels; use the same 1 × 16 separator before PDF pages, with 6 on either side |
 | Slider groove | Height 2, radius 1 |
 | Slider handle | Width 10, radius 5, no border, vertical margin -4 |
 | Vertical/horizontal scrollbar | Width/height 10, margin 2 |
@@ -298,7 +301,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 - The markup panel offers highlight, underline, strikeout and squiggly modes. Drag previews follow glyph ranges instead of a rectangular selection. Highlights default to yellow at 35% opacity and disable the width control.
 - Message-box margins are 20px horizontally, 18px above and 14px below, with a 400px explanation area. Save prompts right-align Cancel, Don’t Save, Save using flat borderless buttons. Don’t Save uses warning-colored text; default Save uses the subtle background.
 
-- Toolbar zoom percentages are rounded to whole numbers; Fit and page rendering retain the original precision.
+- Status-bar zoom percentages are rounded to whole numbers; Fit and page rendering retain the original precision.
 
 - Clicking an existing callout selects it immediately. When the annotations pane is closed, opening the list waits for the system double-click interval so relayout cannot interrupt editing. Bodies use move cursors, corners use rotation-aware diagonal resize cursors, and arrow endpoints use pointing-hand cursors.
 

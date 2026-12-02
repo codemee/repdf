@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
+from repdf.strings import tr
 
 
 def read_page_label(document, index):
@@ -114,7 +115,21 @@ def read_page_links(document, page):
 
 
 def resolve_destination(document, destination):
-    index = destination['page']
+    if 'page_label' in destination and 'page' not in destination:
+        wanted = ' '.join(str(destination['page_label']).split())
+        order = destination.get('page_order', range(len(document)))
+        index = None
+        for candidate in order:
+            if not isinstance(candidate, int) or not 0 <= candidate < len(document):
+                raise ValueError('Invalid navigation page')
+            label = read_page_label(document, candidate)
+            if label and ' '.join(label.split()) == wanted:
+                index = candidate
+                break
+        if index is None:
+            raise ValueError(tr('找不到書頁「{label}」。', label=wanted))
+    else:
+        index = destination['page']
     if not isinstance(index, int) or not 0 <= index < len(document):
         raise ValueError('Invalid navigation page')
     page = document[index]

@@ -1,7 +1,25 @@
 """Status content aligned with the document workspace's outer margins."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QStatusBar, QStyle, QStyleOption, QWidget
+from PySide6.QtWidgets import QFrame, QSlider, QStatusBar, QStyle, QStyleOption, QWidget
+
+
+def create_status_separator():
+    separator = QFrame()
+    separator.setObjectName('statusControlSeparator')
+    separator.setFrameShape(QFrame.Shape.VLine)
+    separator.setFrameShadow(QFrame.Shadow.Plain)
+    separator.setFixedSize(1, 16)
+    return separator
+
+
+class StatusZoomSlider(QSlider):
+    """Prefer the full slider width, while allowing narrow status bars."""
+
+    def sizeHint(self):
+        size = super().sizeHint()
+        size.setWidth(150)
+        return size
 
 
 class WorkspaceStatusBar(QStatusBar):

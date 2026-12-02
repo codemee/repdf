@@ -58,6 +58,8 @@ class SaveController(QObject):
         if w._fullscreen_preview is not None:
             w._fullscreen_preview.close()
         w.setEnabled(False)
+        w.statusBar().showMessage(tr('正在儲存 PDF…'))
+        w.statusBar().repaint()
         w.navigation.shutdown()
         w.navigation.requests.clear()
         w.navigation.latest_jump = None
@@ -74,7 +76,6 @@ class SaveController(QObject):
         w._text_requests.clear()
         w._image_requests.clear()
         w._ocr_generations.clear()
-        w.statusBar().showMessage(tr('正在儲存 PDF…'))
         self.task = SavePdfTask(doc.source_path, destination, self.order, doc.password, overwrite, tuple(doc.annotation_store.changes()))
         self.task.signals.completed.connect(self.completed)
         self.task.signals.failed.connect(self.failed)
@@ -83,8 +84,11 @@ class SaveController(QObject):
     def resume(self):
         w = self.owner
         old = w.render_service
-        w.render_service = RenderService(start_render_backend(), w)
+        w.render_service = RenderService(parent=w, start_backend=start_render_backend)
         w.render_service.message.connect(w._handle_render_message, Qt.ConnectionType.QueuedConnection)
+        service = w.render_service
+        service.startup_failed.connect(lambda message: self._resume_failed(service, message),
+                                       Qt.ConnectionType.QueuedConnection)
         old.deleteLater()
         w.setEnabled(True)
         w.toolbar.setEnabled(True)
@@ -96,6 +100,20 @@ class SaveController(QObject):
             doc.render_timer.start()
             if doc.fit_mode:
                 doc.fit_timer.start()
+
+    def _resume_failed(self, service, message):
+        w = self.owner
+        if w._closing or w.render_service is not service or service.closed:
+            return
+        # Saving may already have succeeded. A preview failure must not leave
+        # the document marked as still saving or prevent closing the window.
+        w.setEnabled(True)
+        w.toolbar.setEnabled(True)
+        w.tabs.setEnabled(True)
+        w._set_export_running(False)
+        text = tr('無法恢復 PDF 預覽；請重新開啟程式。\n{message}', message=message)
+        w.statusBar().showMessage(text)
+        QMessageBox.warning(w, tr('無法恢復 PDF 預覽'), text)
 
     def completed(self, _session, destination, count):
         w, old_doc = self.owner, self.doc

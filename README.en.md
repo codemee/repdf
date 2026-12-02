@@ -52,13 +52,13 @@ The main toolbar keeps file, search, navigation-pane and view controls.
 - Drag a tab out of its strip and drop it on the left, right, or bottom of any PDF pane to split the view. Drop it in the center to move it into that pane's tab strip. Drag dividers to resize panes. RePDF restores the layout and open files on restart, skips missing files, and removes empty panes.
 
 - Copy text, OCR and image extraction appear directly on the main toolbar. **Annotation tools** shows a draggable horizontal floating toolbar for markup, text annotations and drawings; its visibility is remembered.
-- **Save** and **Save As** have separate buttons. Zoom, Fit, the fullscreen mode dropdown, language and theme stay on the right.
-- Odd/even selection tools sit beside each page header checkbox; export and split stay together on the main toolbar, separated from the view controls. When space is insufficient, complete groups move into overflow. Windows uses a `>>` panel with one row per group, including an interactive zoom slider. Zoom and reading controls overflow separately; the application icon, settings and caption buttons remain visible. macOS and Linux retain the three-dot menu.
+- **Save** and **Save As** have separate buttons. Fit, the fullscreen mode dropdown, language and theme stay on the right. Zoom percentage and its slider sit on the right of the status bar, before the page controls.
+- Odd/even selection tools sit beside each page header checkbox; export and split stay together on the main toolbar, separated from the view controls. When space is insufficient, complete groups move into overflow. Windows uses a `>>` panel with one row per group, while zoom percentage and its slider remain in the status bar. The slider shrinks in narrow windows; the application icon, settings and caption buttons remain visible. macOS and Linux retain the three-dot menu.
 - Fullscreen provides a collapsible horizontal floating annotation toolbar near the bottom. Drag its left grip to move it. It overlays the page without reducing the fit area, and exiting preserves the reading window’s floating-toolbar visibility. Use the mode dropdown at the right of the floating toolbar to switch fullscreen modes.
 
 The controls are described below. Hover over a control to see its tooltip, including any keyboard shortcuts.
 
-| Toolbar icon/control | Function | Usage | Shortcut |
+| Toolbar/status-bar icon or control | Function | Usage | Shortcut |
 | --- | --- | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-open-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-open.png" width="24" alt="Open PDF"></picture> | Open PDF | Select multiple PDFs at once, or drag files in from your file manager. | <kbd>Ctrl</kbd>+<kbd>O</kbd> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-save-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-save.png" width="24" alt="Save"></picture> | Save | Save the current document with its complete page order to the original PDF. | <kbd>Ctrl</kbd>+<kbd>S</kbd> |
@@ -134,7 +134,7 @@ The controls are described below. Hover over a control to see its tooltip, inclu
 - Large files prioritize the pages you are reading. Jumping to a page does not require waiting for the entire document to load.
 - 100% corresponds to the Windows 96 DPI display scale.
 - Fit and fullscreen prefer the most recently clicked page that is still visible; otherwise, they use a page near the center of the reading area.
-- Fit may use a zoom level outside the slider's manual range. The actual percentage still appears in the toolbar.
+- Fit may use a zoom level outside the slider's manual range. The actual percentage still appears in the status bar.
 - The manual slider range is 25%–200%. The percentage button's tooltip describes zoom controls.
 - Fullscreen spreads display both pages in full at the same scale. A remaining last page is displayed alone.
 - Returning to the main window preserves its original zoom level.
@@ -152,8 +152,8 @@ The controls are described below. Hover over a control to see its tooltip, inclu
 ### Page numbers and direct navigation
 
 - The right side of the status bar shows the current page and total page count. It updates when you scroll or navigate using search or bookmarks.
-- If the PDF includes page labels, both the label and original PDF page number are shown, such as “Book page iii | PDF 3 / 800” or “Book page 12 | PDF 20 / 800”. Long labels are shortened; hover to see the full label. Files without labels use ordinary page numbers.
-- Book page labels come from the PDF, are not inferred by OCR, and may differ from numbers printed on the page. The navigation field always accepts original PDF page numbers.
+- If the PDF includes page labels, the status bar shows the book page and original PDF page number, such as “Book page iii | PDF 3 / 800”. Both captions are left-aligned; the book-page value uses a fixed-width, right-aligned input. Hover to see the full label. Files without labels use ordinary page numbers.
+- Enter a complete label such as `2-42` or `ii` in the book-page field and press Enter to navigate. Esc cancels; a missing label leaves the page unchanged. Lookup runs in the background; duplicate labels use the first matching page in the current order. The PDF field still uses original PDF page numbers. Book-page labels come from PDF metadata, are not inferred by OCR, and may differ from printed numbers.
 - Click the page number field, enter a number, and press <kbd>Enter</kbd> to jump. Press <kbd>Esc</kbd> or leave the field to cancel unsubmitted input.
 - Numbers match the original page numbers on page cards. After reordering, entering the same number still finds the original page.
 - Navigation preserves zoom/Fit mode. Invalid or out-of-range input displays a message and leaves the current page unchanged.
@@ -171,6 +171,7 @@ The controls are described below. Hover over a control to see its tooltip, inclu
 - When enabled, both export icons show a crop badge in the upper-right corner to identify the active output setting. Turning it off restores the original icons.
 - Bookmarks, internal links, annotations, metadata, and page labels are preserved. Password PDFs are re-encrypted with AES-256 using the password used to open the file.
 - Save failures preserve the original file and current page order for retry. Choose another filename if the destination is open in another tab.
+- If previews cannot restart after saving, the application restores its controls and asks you to restart. Any successfully saved file is retained.
 - When an open PDF changes on disk, RePDF offers to reload it while preserving tab position, page, and zoom. With unsaved edits, you can save a copy first or keep the current content. A failed reload keeps the original tab.
 
 ### Printing
@@ -273,6 +274,8 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 - Checked tabs use the checkboxes on the left of tabs. If none are checked, a message appears; search does not automatically fall back to the current file.
 - Search covers all pages in successfully loaded files within the chosen scope, regardless of page selection. Password-protected files must be unlocked first.
 - Search uses existing text layers and does not run OCR. Scanned images or damaged text layers may not produce results.
+- Submitting a search immediately clears previous results and shows preparation status; Stop remains available during startup. Completed searches reuse their worker to reduce startup delays.
+- Large result lists are added in batches, retaining unchanged rows so you can browse while the search continues.
 - Multiple matches in the same paragraph appear as separate results, each with independent navigation and highlighting. Paragraphs are inferred from text lines and layout. Search does not span pages; columns and complex layouts may affect paragraph boundaries.
 - Search can span lines within the same paragraph: visual line breaks are joined, with no added spaces between Chinese/Japanese characters and spaces between other continued lines. Matches spanning lines highlight the corresponding text on each line.
 - Regular expressions use Python-compatible syntax. Invalid patterns display an error; zero-length matches are excluded from highlighted results.

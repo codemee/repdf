@@ -131,3 +131,37 @@ def test_save_failure_preserves_order_and_restores_preview(qtbot, tmp_path, monk
     assert window.current_document() is doc and doc.page_order == [2, 0, 1]
     assert window.toolbar.isEnabled() and window.save_action.isEnabled()
     qtbot.waitUntil(lambda: settled(doc), timeout=15000)
+
+
+@pytest.mark.parametrize('write_fails', [False, True])
+def test_backend_restart_failure_does_not_leave_save_or_window_locked(qtbot, tmp_path, monkeypatch, write_fails):
+    source = tmp_path / 'restart-failure.pdf'
+    annotations_pdf(source)
+    window, doc = load_window(qtbot, source)
+    original = source.read_bytes()
+    doc._move_page(2, 0)
+    warnings, errors = [], []
+    monkeypatch.setattr(QMessageBox, 'warning', lambda *args: warnings.append(args[-1]))
+    monkeypatch.setattr(QMessageBox, 'critical', lambda *args: errors.append(args[-1]))
+    def fail_backend():
+        raise RuntimeError('backend unavailable')
+    monkeypatch.setattr('repdf.saving.start_render_backend', fail_backend)
+    if write_fails:
+        def fail_write(*args, **kwargs):
+            raise PermissionError('write failed')
+        monkeypatch.setattr('repdf.workers.save_document', fail_write)
+    window.save_action.trigger()
+    qtbot.waitUntil(lambda: bool(warnings), timeout=15000)
+    assert 'backend unavailable' in warnings[0]
+    assert window.saving.task is None and window.saving.doc is None
+    assert window.isEnabled() and window.toolbar.isEnabled() and window.tabs.isEnabled()
+    assert not window._export_running
+    current = window.current_document()
+    if write_fails:
+        assert errors and current is doc and current.modified
+        assert source.read_bytes() == original
+    else:
+        assert not errors and current is not doc and not current.modified
+        assert 'Marked text' in PdfReader(source).pages[0].extract_text()
+    window.close()
+    assert window._closing

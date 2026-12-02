@@ -39,7 +39,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSplitter,
     QSizePolicy,
-    QSlider,
     QTabBar,
     QToolButton,
     QVBoxLayout,
@@ -491,10 +490,20 @@ class MainWindow(QMainWindow):
         self.search_controller = SearchController(self, self.navigation.workspace)
         self.setCentralWidget(self.search_controller.workspace)
         self.annotation_floating = FloatingAnnotationTools(self, owner=self)
-        from repdf.status_bar import WorkspaceStatusBar
+        from repdf.status_bar import WorkspaceStatusBar, create_status_separator
         self.setStatusBar(WorkspaceStatusBar(self))
         self.statusBar().showMessage(tr('就緒'))
         self._build_page_navigation()
+        self.status_controls = QWidget()
+        self.status_controls.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        status_row = QHBoxLayout(self.status_controls)
+        status_row.setContentsMargins(0, 0, 0, 0)
+        status_row.setSpacing(6)
+        self.status_separator = create_status_separator()
+        status_row.addWidget(self.zoom_controls)
+        status_row.addWidget(self.status_separator)
+        status_row.addWidget(self.page_controls)
+        self.statusBar().addPermanentWidget(self.status_controls)
         self.print_controller = PrintController(self)
         self.saving = SaveController(self)
         self.document_text = DocumentTextCopy(self)
@@ -559,18 +568,33 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(event_type, message)
 
     def _build_page_navigation(self):
+        from repdf.status_bar import create_status_separator
         self._page_edit_dirty = False
         self._page_edit_document = None
+        self._book_edit_dirty = False
+        self._book_page_request = None
         self.page_controls = QWidget()
         self.page_controls.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         row = QHBoxLayout(self.page_controls)
-        row.setContentsMargins(8, 0, 0, 0)
-        row.setSpacing(4)
-        self.book_page_label = QLabel()
-        self.book_page_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.book_page_label.setMinimumWidth(0)
-        self.book_page_label.hide()
-        row.addWidget(self.book_page_label)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        self.book_page_caption = QLabel(tr('書頁'))
+        self.book_page_caption.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.book_page_caption.hide()
+        row.addWidget(self.book_page_caption)
+        self.book_page_input = QLineEdit()
+        self.book_page_input.setObjectName('bookPageNumberInput')
+        self.book_page_input.setAccessibleName(tr('書頁，輸入後按 Enter 跳頁'))
+        self.book_page_input.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.book_page_input.setFixedHeight(22)
+        self.book_page_input.setMaxLength(4096)
+        self.book_page_input.textEdited.connect(self._book_page_edited)
+        self.book_page_input.returnPressed.connect(self._jump_from_book_field)
+        self.book_page_input.hide()
+        row.addWidget(self.book_page_input)
+        self.book_page_separator = create_status_separator()
+        self.book_page_separator.hide()
+        row.addWidget(self.book_page_separator)
         self.page_number_caption = QLabel(tr('頁碼'))
         row.addWidget(self.page_number_caption)
         self.page_number_input = QLineEdit()
@@ -578,14 +602,13 @@ class MainWindow(QMainWindow):
         self.page_number_input.setAccessibleName(tr('目前頁碼，輸入後按 Enter 跳頁'))
         self.page_number_input.setInputMethodHints(Qt.InputMethodHint.ImhDigitsOnly)
         self.page_number_input.setMaxLength(10)
-        self.page_number_input.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.page_number_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.page_number_input.setFixedSize(48, 22)
         self.page_number_input.textEdited.connect(lambda: setattr(self, '_page_edit_dirty', True))
         self.page_number_input.returnPressed.connect(self._jump_from_page_field)
         row.addWidget(self.page_number_input)
         self.page_total = QLabel('/ 0')
         row.addWidget(self.page_total)
-        self.statusBar().addPermanentWidget(self.page_controls)
         self._update_page_indicator()
 
     def _update_page_indicator(self):
@@ -596,6 +619,8 @@ class MainWindow(QMainWindow):
         document_id = doc.document_id if ready else None
         if self._page_edit_document != document_id:
             self._page_edit_dirty = False
+            self._book_edit_dirty = False
+            self._cancel_book_page_jump()
             self._page_edit_document = document_id
         self.page_number_input.setEnabled(ready)
         total = doc.page_count if ready else 0
@@ -617,22 +642,37 @@ class MainWindow(QMainWindow):
             self.trim_view_action.setEnabled(has_trim)
             self.trim_view_action.setChecked(bool(has_trim and doc.trim_view))
         label = doc.page_labels.get(current) if ready else None
-        self.book_page_label.setVisible(bool(label))
-        self.page_number_caption.setText('PDF' if label else tr('頁碼'))
-        if label:
-            text = tr('書頁 {p0}｜', p0=' '.join(label.split()))
-            metrics = self.book_page_label.fontMetrics()
+        has_book_pages = bool(label) or bool(ready and any(doc.page_labels.values()))
+        self.book_page_caption.setVisible(has_book_pages)
+        self.book_page_input.setVisible(has_book_pages)
+        self.book_page_input.setEnabled(ready)
+        self.book_page_separator.setVisible(has_book_pages)
+        self.page_number_caption.setText('PDF' if has_book_pages else tr('頁碼'))
+        if has_book_pages:
+            value = ' '.join(label.split()) if label else ('—' if current in doc.page_labels else '…')
+            metrics = self.book_page_input.fontMetrics()
             fixed = (self.page_number_input.width() + metrics.horizontalAdvance('PDF')
                      + metrics.horizontalAdvance(self.page_total.text()) + 40)
-            available = min(180, max(24, self.width() - fixed - 24))
-            self.book_page_label.setMaximumWidth(available)
-            self.book_page_label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideRight, available))
-            self.book_page_label.setAccessibleName(tr('書頁 {p0}', p0=label))
-            self.book_page_label.setToolTip('<qt>' + escape(tr('PDF 內建頁碼標籤：{p0}', p0=label)) + '</qt>')
+            zoom_width = self.zoom_controls.minimumSizeHint().width()
+            available = min(180, max(24, self.width() - fixed - zoom_width - 30))
+            caption = tr('書頁')
+            caption_metrics = self.book_page_caption.fontMetrics()
+            caption_width = min(caption_metrics.horizontalAdvance(caption), max(12, available - 26))
+            self.book_page_caption.setFixedWidth(caption_width)
+            self.book_page_caption.setText(caption_metrics.elidedText(caption, Qt.TextElideMode.ElideRight, caption_width))
+            self.book_page_caption.setToolTip(caption)
+            label_digits = '9' * max(4, len(str(total)))
+            reserved = metrics.horizontalAdvance(f'{label_digits}-{label_digits}') + 10
+            self.book_page_input.setFixedWidth(min(max(20, available - caption_width - 6), reserved))
+            if not (self.book_page_input.hasFocus() and self._book_edit_dirty):
+                self.book_page_input.setText(value)
+            hint = tr('輸入書頁標籤後按 Enter 跳頁，Esc 取消；重複標籤跳到目前排列的第一頁。')
+            if label:
+                hint += '\n' + tr('PDF 內建頁碼標籤：{p0}', p0=label)
+            self.book_page_input.setToolTip('<qt>' + escape(hint).replace('\n', '<br>') + '</qt>')
         else:
-            self.book_page_label.clear()
-            self.book_page_label.setToolTip('')
-            self.book_page_label.setAccessibleName('')
+            self.book_page_input.clear()
+            self.book_page_input.setToolTip('')
         if not (self.page_number_input.hasFocus() and self._page_edit_dirty):
             page = current + 1 if ready else '-'
             self.page_number_input.setText(str(page))
@@ -658,13 +698,65 @@ class MainWindow(QMainWindow):
             self.page_number_input.selectAll()
             return
         self._page_edit_dirty = False
+        self._cancel_book_page_jump()
         page = number - 1
+        self._show_original_page(doc, page)
+
+    def _cancel_book_page_jump(self):
+        request = self._book_page_request
+        self._book_page_request = None
+        if request is not None:
+            generation, document_id, _order = request
+            self.navigation.requests.pop(generation, None)
+            self.render_service.cancel_pending(-6_000_000 - document_id)
+            if self.navigation.latest_jump == generation:
+                self.navigation.latest_jump = None
+
+    def _jump_from_book_field(self):
+        doc = self.current_document()
+        if doc is None or not doc.ready:
+            return
+        text = ' '.join(self.book_page_input.text().split())
+        if not text:
+            self.statusBar().showMessage(tr('請輸入 PDF 內建的書頁標籤。'), 3000)
+            self.book_page_input.selectAll()
+            return
+        self._cancel_book_page_jump()
+        self._book_edit_dirty = True
+        generation = self.navigation._request(doc, 'book_page',
+            {'page_label': text, 'page_order': list(doc.page_order)})
+        self._book_page_request = generation, doc.document_id, tuple(doc.page_order)
+        self.statusBar().showMessage(tr('正在尋找書頁「{label}」…', label=text))
+
+    def _book_page_edited(self):
+        self._book_edit_dirty = True
+        self._cancel_book_page_jump()
+
+    def _accept_book_page_jump(self, doc, generation, payload):
+        request = self._book_page_request
+        if (request is None or request[:2] != (generation, doc.document_id)
+                or self.current_document() is not doc or self._closing):
+            return
+        self._book_page_request = None
+        if request[2] != tuple(doc.page_order):
+            self.statusBar().showMessage(tr('頁面順序已變更，請重新輸入書頁。'), 3000)
+            return
+        if payload['type'] == 'error':
+            self.statusBar().showMessage(localize_text(payload.get('message', '')), 5000)
+            self.book_page_input.selectAll()
+            return
+        self._book_edit_dirty = False
+        doc.page_labels[payload['page']] = payload.get('page_label')
+        self._show_original_page(doc, payload['page'])
+
+    def _show_original_page(self, doc, page):
         if not self.proofreading.allow_page(doc, page):
             return
         viewer = self.proofreading.viewer()
         if viewer is not None:
             viewer.show_page(page)
             self.page_number_input.clearFocus()
+            self.book_page_input.clearFocus()
             return
         doc.focused_page = page
         doc._search_navigation = None
@@ -679,6 +771,7 @@ class MainWindow(QMainWindow):
                 rect.x() + (rect.width() - doc.scroll_area.viewport().width()) // 2)
             doc.pages.schedule()
         self.page_number_input.clearFocus()
+        self.book_page_input.clearFocus()
         doc.scroll_area.setFocus()
         self._update_page_indicator()
 
@@ -697,6 +790,13 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(0, self.page_number_input.selectAll)
             elif event.type() == QEvent.Type.FocusOut:
                 self._page_edit_dirty = False
+                QTimer.singleShot(0, self._update_page_indicator)
+        if watched is getattr(self, 'book_page_input', None):
+            if event.type() == QEvent.Type.FocusIn:
+                QTimer.singleShot(0, self.book_page_input.selectAll)
+            elif event.type() == QEvent.Type.FocusOut:
+                self._book_edit_dirty = False
+                self._cancel_book_page_jump()
                 QTimer.singleShot(0, self._update_page_indicator)
         controller = getattr(self, 'search_controller', None)
         if (controller is not None and not self._closing and isinstance(watched, QWidget)
@@ -736,6 +836,14 @@ class MainWindow(QMainWindow):
             if event.key() == Qt.Key.Key_Escape:
                 self._page_edit_dirty = False
                 self.page_number_input.clearFocus()
+                self._update_page_indicator()
+                return True
+            return super().eventFilter(watched, event)
+        if watched is getattr(self, 'book_page_input', None) and event.type() == QEvent.Type.KeyPress:
+            if event.key() == Qt.Key.Key_Escape:
+                self._book_edit_dirty = False
+                self._cancel_book_page_jump()
+                self.book_page_input.clearFocus()
                 self._update_page_indicator()
                 return True
             return super().eventFilter(watched, event)
@@ -978,10 +1086,13 @@ class MainWindow(QMainWindow):
         self.zoom_out_action.setToolTip(tr('縮小'))
         self.zoom_out_action.triggered.connect(lambda: self._adjust_zoom(-25))
         self.addAction(self.zoom_out_action)
-        self.zoom_slider = QSlider(Qt.Orientation.Horizontal)
+        from repdf.status_bar import StatusZoomSlider
+        self.zoom_slider = StatusZoomSlider(Qt.Orientation.Horizontal)
         self.zoom_slider.setRange(25, 200)
         self.zoom_slider.setValue(100)
-        self.zoom_slider.setFixedWidth(150)
+        self.zoom_slider.setMinimumWidth(40)
+        self.zoom_slider.setMaximumWidth(150)
+        self.zoom_slider.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.zoom_slider.setAccessibleName(tr('頁面顯示比例'))
         self.zoom_slider.setToolTip(tr('100% 以 96 DPI 顯示 PDF 頁面'))
         self.zoom_slider.valueChanged.connect(self._zoom_changed)
@@ -996,14 +1107,20 @@ class MainWindow(QMainWindow):
             tr('頁面顯示比例：25%–200%\n拖曳右側滑桿調整比例；點擊比例回到 100%。\n100% 以 96 DPI 顯示 PDF 頁面。')
         )
         self.zoom_reset_action.triggered.connect(lambda: self._set_manual_zoom(100))
-        self.toolbar.addAction(self.zoom_reset_action)
-        self.zoom_display = self.toolbar.widgetForAction(self.zoom_reset_action)
-        self.zoom_display.setFixedWidth(64)
+        self.addAction(self.zoom_reset_action)
+        self.zoom_controls = QWidget()
+        self.zoom_controls.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        zoom_row = QHBoxLayout(self.zoom_controls)
+        zoom_row.setContentsMargins(0, 0, 0, 0)
+        zoom_row.setSpacing(2)
+        self.zoom_display = QToolButton(self.zoom_controls)
+        self.zoom_display.setDefaultAction(self.zoom_reset_action)
+        self.zoom_display.setFixedSize(56, 24)
         self.zoom_display.setToolButtonStyle(
             Qt.ToolButtonStyle.ToolButtonTextOnly
         )
-        self.toolbar.add_overflow_controls(self.zoom_slider, (self.zoom_slider,))
-        self.toolbar.addSeparator()
+        zoom_row.addWidget(self.zoom_display)
+        zoom_row.addWidget(self.zoom_slider)
         self.fit_action = QAction("Fit", self)
         self.fit_action.setCheckable(True)
         self.fit_action.setToolTip(tr("Fit：將目前單頁等比例縮放至預覽區，視窗調整時自動適應"))
@@ -1075,10 +1192,8 @@ class MainWindow(QMainWindow):
                     if action.isCheckable():
                         button.setProperty('stateButton',True)
                         button.setAttribute(Qt.WidgetAttribute.WA_Hover,True)
-                    if button is self.zoom_display: button.setFixedHeight(32)
-                    else: button.setFixedSize(32,32)
+                    button.setFixedSize(32,32)
         self.toolbar.group_sections()
-        self.zoom_display = self.toolbar.widgetForAction(self.zoom_reset_action)
         self.shortcut_hints = ShortcutHints(self)
         self.annotation_tools_action.setChecked(self.settings.value('view/annotation_toolbar',False,type=bool))
 

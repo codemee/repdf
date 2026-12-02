@@ -220,33 +220,46 @@ def test_toolbar_overflow_popup_and_resize(qtbot, monkeypatch):
     assert toolbar.overflow_menu.actions().count(window.theme_action) == 1
 
 
-def test_overflow_controls_share_toolbar_state(qtbot, monkeypatch):
-    from PySide6.QtWidgets import QCheckBox, QLabel, QSlider
+def test_status_zoom_controls_stay_available_with_toolbar_overflow(qtbot, monkeypatch):
+    from PySide6.QtWidgets import QCheckBox, QSlider
 
     monkeypatch.setattr(DocumentView, "_queue_all_renders", lambda self: None)
     window = MainWindow()
     qtbot.addWidget(window)
     doc = ready_document(window, Path("sample.pdf"), 4)
-    window.setMinimumWidth(100)
-    window.resize(200, 600)
+    window.resize(320, 600)
     window.show()
     toolbar = window.toolbar
     qtbot.waitUntil(toolbar.overflow_button.isVisible)
     toolbar._populate_overflow()
-    slider = toolbar.overflow_menu.findChild(QSlider)
-    assert slider is not None
-    assert not slider.parentWidget().findChildren(QLabel)
+    assert toolbar.overflow_menu.findChild(QSlider) is None
+    slider = window.zoom_slider
+    assert window.statusBar().isAncestorOf(slider)
+    assert window.statusBar().isAncestorOf(window.zoom_display)
+    assert window.zoom_controls.isVisible() and slider.isVisible()
+    assert window.zoom_controls.geometry().right() < window.page_controls.geometry().left()
+    assert window.statusBar().rect().contains(window.status_controls.geometry())
+    assert slider.x() - (window.zoom_display.x() + window.zoom_display.width()) == 2
+    assert window.status_separator.isVisible()
+    assert window.page_controls.x() - (window.zoom_controls.x() + window.zoom_controls.width()) == 13
     slider.setValue(125)
     assert window.zoom_slider.value() == 125
     assert doc.zoom == 125
     assert window.zoom_reset_action.text() == '125%'
-    assert window.zoom_reset_action in toolbar.overflow_menu.actions()
-    window.zoom_slider.setValue(75)
-    assert slider.value() == 75
+    assert window.zoom_reset_action not in toolbar.overflow_menu.actions()
+    window.statusBar().showMessage('A long operation status message ' * 10)
+    assert window.zoom_controls.isVisible() and window.page_controls.isVisible()
+    window.zoom_display.click()
+    assert slider.value() == 100 and doc.zoom == 100
     checkboxes = toolbar.overflow_menu.findChildren(QCheckBox)
     assert not checkboxes
     doc.page_cards[0].parity_button.click()
     assert window.odd_checkbox.isChecked()
+    window.resize(1400, 600)
+    qtbot.waitUntil(lambda: window.width() == 1400)
+    qtbot.wait(20)
+    assert slider.x() - (window.zoom_display.x() + window.zoom_display.width()) == 2
+    assert window.page_controls.x() - (window.zoom_controls.x() + window.zoom_controls.width()) == 13
 
 
 def test_drag_preview_animates_and_cancel_restores_order(qtbot, monkeypatch) -> None:
@@ -950,12 +963,10 @@ def test_page_output_group_does_not_clip_labels_when_resized(qtbot, monkeypatch)
             (window.search_action, window.bookmark_action, window.annotation_action, window.annotation_tools_action),
             (window.copy_text_action, window.region_ocr_action, window.extract_image_action),
             (window.export_action, window.split_action),
-            (window.zoom_reset_action,),
             (window.fit_action, window.trim_view_action, window.sync_views_action, window.fullscreen_action),
             (),
         )
     ]
-    groups[4].append(window.zoom_slider)
     groups[-1].append(window.preferences_button)
     actions = window.toolbar.tool_actions()
     group_action = next(action for action in actions if window.toolbar._action_groups.get(action, (None,))[0] is window.export_action)
@@ -998,7 +1009,7 @@ def test_shortcut_tooltips_follow_bindings_and_language(qtbot, monkeypatch):
             assert keys and keys in action.toolTip()
             marker = '快捷鍵：' if mode == 'zh' else 'Shortcuts: '
             assert action.toolTip().count(marker) == 1
-            button = window.toolbar.widgetForAction(action)
+            button = window.zoom_display if action is window.zoom_reset_action else window.toolbar.widgetForAction(action)
             assert keys in button.toolTip()
             assert button.toolTip().count(marker) == 1
         assert native_shortcuts(window.zoom_in_action.shortcuts()) in window.zoom_reset_action.toolTip()
@@ -1008,7 +1019,8 @@ def test_shortcut_tooltips_follow_bindings_and_language(qtbot, monkeypatch):
     actions = window.toolbar.tool_actions()
     preferences = next(action for action, (menu, _) in window.toolbar._menu_buttons.items()
                        if menu is window.preferences_menu)
-    order = (window.zoom_reset_action, window.fit_action, preferences)
+    assert window.zoom_reset_action not in actions
+    order = (window.fit_action, preferences)
     assert [actions.index(action) for action in order] == sorted(actions.index(action) for action in order)
     changed_shortcut = QKeySequence('Ctrl+Alt+P')
     window.print_action.setShortcuts([changed_shortcut])

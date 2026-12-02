@@ -195,7 +195,7 @@ class PrintJob(QObject):
                 raise RuntimeError(tr('無法開始列印，請檢查印表機設定。'))
             self.painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             self.temp = tempfile.TemporaryDirectory(prefix='repdf-print-')
-            self.service = RenderService(start_render_backend(), self)
+            self.service = RenderService(parent=self, start_backend=start_render_backend)
             self.service.message.connect(self.receive)
             self.progress.emit(0, len(self.pages))
             if not self.ended:

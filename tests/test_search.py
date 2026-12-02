@@ -226,6 +226,153 @@ def wait_search(qtbot, controller):
     qtbot.waitUntil(lambda: not controller.pending, timeout=10000)
 
 
+@pytest.mark.parametrize('scope', [0, 4])
+@pytest.mark.parametrize('running', [False, True])
+def test_restart_paints_preparing_status_and_reuses_idle_backend(qtbot, tmp_path, monkeypatch, scope, running):
+    from PySide6.QtCore import QEvent, QObject
+    from repdf import search_panel
+
+    monkeypatch.setattr(DocumentView, '_queue_all_renders', lambda self: None)
+    path = tmp_path / 'text.pdf'
+    search_pdf(path)
+    window = MainWindow()
+    qtbot.addWidget(window)
+    loaded_document(window, path)
+    window.show()
+    c = window.search_controller
+    c.open()
+    c.panel.scope.setCurrentIndex(scope)
+    c.panel.query.setText('copy')
+    c.start()
+    wait_search(qtbot, c)
+    assert c.panel.files.topLevelItem(0).text(1) == '3'
+    qtbot.wait(30)
+
+    painted = {}
+
+    class PaintObserver(QObject):
+        def eventFilter(self, obj, event):
+            if event.type() == QEvent.Type.Paint:
+                if obj is c.panel.status:
+                    painted['status'] = c.panel.status.text()
+                else:
+                    painted['files'] = c.panel.files.topLevelItemCount()
+            return False
+
+    observer = PaintObserver(c.panel)
+    c.panel.status.installEventFilter(observer)
+    c.panel.files.viewport().installEventFilter(observer)
+    stages = []
+    service = c.service
+    if running:
+        # Keep the prior worker busy until this restart cancels it.
+        c.pending = set(c.order)
+
+    def check_preparing(stage):
+        assert painted == {'status': '正在準備搜尋…', 'files': 0}
+        assert c.panel.paragraphs.topLevelItemCount() == 0
+        assert not c.results and c.selected is None
+        stages.append(stage)
+
+    start_backend = search_panel.start_render_backend
+    request_search = service.request_search
+
+    def checked_request(payload):
+        check_preparing('reuse')
+        return request_search(payload)
+
+    def checked_start():
+        stages.append('startup')
+        return start_backend()
+
+    if not running:
+        monkeypatch.setattr(service, 'request_search', checked_request)
+    monkeypatch.setattr(search_panel, 'start_render_backend', checked_start)
+    c.panel.query.setFocus()
+    qtbot.keyClick(c.panel.query, Qt.Key.Key_Return)
+    if running:
+        assert painted == {'status': '正在準備搜尋…', 'files': 0}
+        assert not c.results and c.panel.paragraphs.topLevelItemCount() == 0
+    assert (c.service is service) is (not running)
+    wait_search(qtbot, c)
+    assert stages == (['startup'] if running else ['reuse'])
+    assert c.panel.files.topLevelItem(0).text(1) == '3'
+    assert not c.panel.stop_button.isEnabled()
+
+
+def test_large_results_are_batched_and_unchanged_rows_are_retained(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtCore import QTimer
+    from repdf.search_panel import SearchTarget
+    monkeypatch.setattr(DocumentView, '_queue_all_renders', lambda self: None)
+    source = tmp_path / 'many.pdf'
+    search_pdf(source, [[(40, 300, 'copy')], [(40, 300, 'copy')]])
+    window = MainWindow()
+    qtbot.addWidget(window)
+    doc = loaded_document(window, source, 2)
+    window.show()
+    c = window.search_controller
+    c.open()
+    c.targets = {doc.document_id: SearchTarget(source, [0, 1])}
+    c.order = [doc.document_id]
+    def paragraph(count, identifier):
+        return {'paragraph_id': identifier, 'text': 'copy', 'count': count,
+                'spans': [(0, 4)] * count, 'match_rects': [[(.1, .1, .2, .2)]] * count}
+    c.results = {doc.document_id: {0: [paragraph(10000, 0)]}}
+    c._refresh_files()
+    tree = c.panel.paragraphs
+    assert 0 < tree.topLevelItemCount() <= 200
+    first = tree.topLevelItem(0)
+    file_item = c.panel.files.topLevelItem(0)
+    beats = []
+    QTimer.singleShot(0, lambda: beats.append(tree.topLevelItemCount()))
+    # Another page arrives while earlier rows are still being built.
+    c.results[doc.document_id][1] = [paragraph(5, 1)]
+    c._refresh_files()
+    qtbot.waitUntil(lambda: tree.topLevelItemCount() == 10005, timeout=15000)
+    assert beats and beats[0] < 10000
+    assert tree.topLevelItem(0) is first
+    assert c.panel.files.topLevelItem(0) is file_item
+    assert tree.topLevelItem(10004).data(0, Qt.ItemDataRole.UserRole) == (doc.document_id, 1, 1, 4)
+    tree.setCurrentItem(first)
+    c._refresh_files()
+    assert tree.currentItem() is first and tree.topLevelItem(0) is first
+    assert not c._paragraph_timer.isActive()
+
+
+def test_search_can_be_stopped_while_backend_is_starting(qtbot, tmp_path, monkeypatch):
+    import threading
+    from test_renderer import FakeBackend
+    from PySide6.QtCore import QTimer
+    monkeypatch.setattr(DocumentView, '_queue_all_renders', lambda self: None)
+    source = tmp_path / 'startup.pdf'
+    search_pdf(source)
+    window = MainWindow()
+    qtbot.addWidget(window)
+    loaded_document(window, source)
+    c = window.search_controller
+    c.panel.query.setText('copy')
+    started, release = threading.Event(), threading.Event()
+    backend = FakeBackend()
+    def factory():
+        started.set()
+        release.wait(5)
+        return backend
+    monkeypatch.setattr('repdf.search_panel.start_render_backend', factory)
+    c.start()
+    beats = []
+    QTimer.singleShot(0, lambda: beats.append(True))
+    try:
+        qtbot.waitUntil(lambda: started.is_set() and bool(beats))
+        assert c.panel.stop_button.isEnabled() and c.pending
+        assert '正在準備搜尋' in c.panel.status.text()
+        c.stop()
+        assert not c.pending and '已停止' in c.panel.status.text()
+    finally:
+        release.set()
+    qtbot.waitUntil(lambda: backend.stdin.closed)
+    assert not c.results and c.service is None
+
+
 def test_scope_results_navigation_highlights_and_narrow_layout(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(DocumentView, '_queue_all_renders', lambda self: None)
     a, b = tmp_path / 'a.pdf', tmp_path / 'b.pdf'

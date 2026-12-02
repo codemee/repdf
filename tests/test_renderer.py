@@ -98,3 +98,64 @@ def test_stopped_backend_reports_failure_without_stalling_queue(qtbot, tmp_path)
     assert not service._busy
     assert not service._pending
     service.close()
+
+
+def test_async_startup_keeps_ui_responsive_and_disposes_cancelled_backend(qtbot):
+    import threading
+    from PySide6.QtCore import QTimer
+
+    started, release = threading.Event(), threading.Event()
+    backend = FakeBackend()
+    def factory():
+        started.set()
+        release.wait(5)
+        return backend
+    service = RenderService(start_backend=factory)
+    messages = []
+    service.message.connect(messages.append)
+    service.request_search({'document_id': 1, 'generation': 7, 'type': 'search'})
+    beats = []
+    QTimer.singleShot(0, lambda: beats.append(True))
+    try:
+        qtbot.waitUntil(lambda: started.is_set() and bool(beats))
+        assert service.process is None and service._pending
+        service.close(terminate_tree=True)
+    finally:
+        release.set()
+    qtbot.waitUntil(lambda: backend.stdin.closed)
+    assert backend.stdout.closed and backend.stderr.closed
+    assert messages == []
+
+
+def test_async_startup_failure_reports_each_waiting_request(qtbot, tmp_path):
+    def factory():
+        raise RuntimeError('startup failed')
+    service = RenderService(start_backend=factory)
+    failures, messages = [], []
+    service.startup_failed.connect(failures.append)
+    service.message.connect(messages.append)
+    service.request(tmp_path / 'a.pdf', 1, tmp_path, 1, document_id=1)
+    service.request(tmp_path / 'b.pdf', 1, tmp_path, 2, document_id=2)
+    qtbot.waitUntil(lambda: len(messages) == 2)
+    assert failures == ['startup failed']
+    assert {message['generation'] for message in messages} == {1, 2}
+    assert all(message['message'] == 'startup failed' for message in messages)
+    assert not service._busy and not service._pending
+    service.close()
+
+
+def test_unfrozen_worker_startup_is_bounded(monkeypatch):
+    import sys
+    from repdf import renderer
+    popen = renderer.subprocess.Popen
+    processes = []
+    def launch(args, **kwargs):
+        process = popen([sys.executable, '-c', 'import time; time.sleep(30)'], **kwargs)
+        processes.append(process)
+        return process
+    monkeypatch.setattr(renderer.subprocess, 'Popen', launch)
+    monkeypatch.setattr(renderer, 'BACKEND_START_TIMEOUT', .1)
+    with pytest.raises(RuntimeError, match='逾時'):
+        renderer.start_render_backend()
+    assert processes[0].poll() is not None
+    assert all(stream.closed for stream in (processes[0].stdin, processes[0].stdout, processes[0].stderr))

@@ -71,7 +71,7 @@ def test_overflow_panel_preserves_groups_actions_menus_and_slider(qtbot):
     assert all(toolbar.widgetForAction(action).isVisible() for action in (first, second, toggle, primary, zoom))
 
 
-def test_zoom_group_uses_space_before_reading_tools_overflow(qtbot):
+def test_status_zoom_stays_visible_when_reading_tools_overflow(qtbot):
     from repdf.app import MainWindow
 
     window = MainWindow()
@@ -79,8 +79,11 @@ def test_zoom_group_uses_space_before_reading_tools_overflow(qtbot):
     window.resize(946, 600)
     window.show()
     qtbot.waitUntil(window.zoom_slider.isVisible)
-    assert window.toolbar.widgetForAction(window.zoom_reset_action).isVisible()
-    assert not window.toolbar.widgetForAction(window.fit_action).isVisible()
+    assert window.zoom_display.isVisible()
+    assert window.zoom_reset_action not in window.toolbar.tool_actions()
+    window.resize(320, 600)
+    qtbot.waitUntil(window.toolbar.overflow_button.isVisible)
+    assert window.zoom_display.isVisible() and window.zoom_slider.isVisible()
     window.resize(1500, 600)
     qtbot.waitUntil(lambda: not window.toolbar.overflow_button.isVisible())
     assert window.toolbar.widgetForAction(window.fit_action).isVisible()

@@ -384,13 +384,16 @@ class NavigationController(QObject):
         self.requests = {key: value for key, value in self.requests.items()
                          if value[:2] != (doc.document_id, kind)}
         self.requests[generation] = doc.document_id, kind, fullscreen
-        if kind == 'navigate':
+        if kind in ('navigate', 'book_page'):
             self.latest_jump = generation
         service = self.owner.render_service
         if kind == 'annotations':
             try:
+                if self.annotation_service is not None and self.annotation_service.unavailable:
+                    self._cancel_annotations()
+                    self.requests[generation] = doc.document_id, kind, fullscreen
                 if self.annotation_service is None:
-                    self.annotation_service = RenderService(start_render_backend(), self)
+                    self.annotation_service = RenderService(parent=self, start_backend=start_render_backend)
                     self.annotation_service.message.connect(self.receive, Qt.ConnectionType.QueuedConnection)
                 service = self.annotation_service
             except (OSError, RuntimeError) as exc:
@@ -571,6 +574,10 @@ class NavigationController(QObject):
             self.requests.pop(generation, None)
         if doc is None or self.owner._closing:
             return True
+        if kind == 'book_page':
+            if message_type in ('book_page', 'error') and generation == self.latest_jump:
+                self.owner._accept_book_page_jump(doc, generation, payload)
+            return True
         if message_type in ('bookmarks', 'annotations'):
             setattr(doc, message_type, payload[message_type])
             if message_type == "annotations":
@@ -627,7 +634,7 @@ class NavigationController(QObject):
             self.panel.tree.clear()
             self.panel.show_annotation_text(None)
             self.compact_bar.sync()
-        for prefix in (-3_000_000, -4_000_000):
+        for prefix in (-3_000_000, -4_000_000, -6_000_000):
             self.owner.render_service.cancel_pending(prefix - doc.document_id)
 
     def retranslate(self):

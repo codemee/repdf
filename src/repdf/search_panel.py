@@ -3,6 +3,7 @@
 from html import escape
 from dataclasses import dataclass, field
 from pathlib import Path
+from itertools import chain, islice
 
 from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixmap
@@ -327,6 +328,15 @@ class SearchController(QObject):
         self._refresh_timer.setSingleShot(True)
         self._refresh_timer.setInterval(100)
         self._refresh_timer.timeout.connect(self._refresh_files)
+        self._paragraph_timer = QTimer(self)
+        self._paragraph_timer.setSingleShot(True)
+        self._paragraph_timer.timeout.connect(self._append_paragraph_rows)
+        self._paragraph_document = None
+        self._paragraph_pages = ()
+        self._paragraph_rows = iter(())
+        self._paragraph_previous = None
+        self._paragraph_invalidated = False
+        self._summarize_after_rows = False
         p = self.panel
         p.set_highlight_color(owner.settings.value('search/highlight_color', '#ffe13c'))
         self.highlight_color = p.highlight_color
@@ -422,18 +432,20 @@ class SearchController(QObject):
             service.close(terminate_tree=True)
             service.deleteLater()
 
-    def stop(self):
+    def stop(self, *, restarting=False):
         self.pending_activation = None
+        self._summarize_after_rows = False
         running = bool(self.pending)
         refresh = self._refresh_timer.isActive()
         self._refresh_timer.stop()
         self.generation += 1
         self.pending.clear()
-        self._end_service()
+        if not restarting or running or (self.service is not None and self.service.unavailable):
+            self._end_service()
         self.panel.stop_button.setEnabled(False)
-        if (running or refresh) and not self.owner._closing:
+        if (running or refresh) and not self.owner._closing and not restarting:
             self._refresh_files()
-        if running:
+        if running and not restarting:
             self.panel.status.setText(tr('搜尋已停止；保留已找到的結果'))
 
     def clear_highlights(self):
@@ -457,10 +469,22 @@ class SearchController(QObject):
         self.zero_width.clear()
         self.panel.files.clear()
         self.panel.paragraphs.clear()
+        self._paragraph_timer.stop()
+        self._paragraph_document = None
+        self._paragraph_pages = ()
+        self._paragraph_rows = iter(())
 
     def start(self):
         p = self.panel
-        self.stop()
+        self._refresh_timer.stop()
+        self._reset_results()
+        p.status.setText(tr('正在準備搜尋…'))
+        # Folder enumeration can still involve slow filesystem operations.
+        p.repaint()
+        p.status.repaint()
+        p.files.viewport().repaint()
+        p.paragraphs.viewport().repaint()
+        self.stop(restarting=True)
         query = p.query.text()
         if not query:
             p.status.setText(tr('請輸入搜尋文字'))
@@ -478,7 +502,6 @@ class SearchController(QObject):
         elif p.scope.currentIndex() == 1:
             documents = [doc for doc in documents if doc.include_checkbox.isChecked()]
         documents = [doc for doc in documents if doc.ready]
-        self._reset_results()
         self.folder_search = p.scope.currentIndex() in (3, 4)
         if self.folder_search:
             current = self.owner.current_document()
@@ -512,10 +535,12 @@ class SearchController(QObject):
 
     def _launch(self):
         try:
-            self.service = RenderService(start_render_backend(), self)
-            self.service.message.connect(self._receive, Qt.ConnectionType.QueuedConnection)
+            if self.service is None:
+                self.service = RenderService(parent=self, start_backend=start_render_backend)
+                self.service.message.connect(self._receive, Qt.ConnectionType.QueuedConnection)
+                self.service.ready.connect(self._backend_ready, Qt.ConnectionType.QueuedConnection)
             self.panel.stop_button.setEnabled(True)
-            self.panel.status.setText(tr('正在搜尋文字層…'))
+            self.panel.status.setText(tr('正在準備搜尋…' if self.service.process is None else '正在搜尋文字層…'))
             for document_id in self.order:
                 if document_id not in self.pending:
                     continue
@@ -530,6 +555,10 @@ class SearchController(QObject):
         except Exception as exc:
             self.stop()
             self.panel.status.setText(tr('搜尋失敗：{p0}', p0=exc))
+
+    def _backend_ready(self):
+        if self.sender() is self.service and self.pending and not self.owner._closing:
+            self.panel.status.setText(tr('正在搜尋文字層…'))
 
     def _receive(self, payload):
         if (self.owner._closing or not isinstance(payload, dict)
@@ -558,7 +587,11 @@ class SearchController(QObject):
                 self._refresh_timer.stop()
                 self._refresh_files()
                 self.panel.stop_button.setEnabled(False)
-                self._summary()
+                if self._paragraph_timer.isActive():
+                    self._summarize_after_rows = True
+                    self.panel.status.setText(tr('正在整理搜尋結果…'))
+                else:
+                    self._summary()
 
     def _summary(self):
         paragraphs = [item for pages in self.results.values() for values in pages.values() for item in values]
@@ -579,7 +612,9 @@ class SearchController(QObject):
         current = p.files.currentItem()
         selected_id = current.data(0, Qt.ItemDataRole.UserRole) if current else None
         p.files.blockSignals(True)
-        p.files.clear()
+        existing = {p.files.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole): p.files.topLevelItem(i)
+                    for i in range(p.files.topLevelItemCount())}
+        position = 0
         for document_id in self.order:
             if document_id not in self.targets:
                 continue
@@ -587,14 +622,24 @@ class SearchController(QObject):
             if not paragraphs:
                 continue
             doc = self.targets[document_id]
-            item = QTreeWidgetItem([doc.source_path.name, str(sum(p['count'] for p in paragraphs))])
+            item = existing.pop(document_id, None)
+            if item is None:
+                item = QTreeWidgetItem()
+                p.files.insertTopLevelItem(position, item)
+            elif p.files.indexOfTopLevelItem(item) != position:
+                p.files.takeTopLevelItem(p.files.indexOfTopLevelItem(item))
+                p.files.insertTopLevelItem(position, item)
+            position += 1
+            item.setText(0, doc.source_path.name)
+            item.setText(1, str(sum(p['count'] for p in paragraphs)))
             item.setData(0, Qt.ItemDataRole.UserRole, document_id)
             item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             item.setToolTip(0, str(doc.source_path))
             item.setToolTip(1, tr('找到 {p0} 個段落、{p1} 處命中', p0=len(paragraphs), p1=sum(p['count'] for p in paragraphs)))
-            p.files.addTopLevelItem(item)
             if document_id == selected_id:
                 p.files.setCurrentItem(item)
+        for item in existing.values():
+            p.files.takeTopLevelItem(p.files.indexOfTopLevelItem(item))
         if p.files.currentItem() is None and p.files.topLevelItemCount():
             p.files.setCurrentItem(p.files.topLevelItem(0))
         p.files.blockSignals(False)
@@ -607,11 +652,13 @@ class SearchController(QObject):
 
     def _populate_paragraphs(self):
         p = self.panel
-        selected = p.paragraphs.currentItem()
-        previous = selected.data(0, Qt.ItemDataRole.UserRole) if selected else None
-        p.paragraphs.clear()
         file_item = p.files.currentItem()
         if file_item is None:
+            self._paragraph_timer.stop()
+            self._paragraph_document = None
+            self._paragraph_pages = ()
+            self._paragraph_rows = iter(())
+            p.paragraphs.clear()
             return
         document_id = file_item.data(0, Qt.ItemDataRole.UserRole)
         target = self.targets.get(document_id)
@@ -619,9 +666,36 @@ class SearchController(QObject):
             return
         doc = self._open_document(target.source_path)
         pages = doc.page_order if doc is not None and doc.ready else (target.page_order or sorted(self.results.get(document_id, {})))
-        for page in pages:
-            for result in self.results.get(document_id, {}).get(page, []):
-                for match_index, _rects in enumerate(result['match_rects']):
+        values = self.results.get(document_id, {})
+        snapshot = tuple((page, values[page]) for page in pages if values.get(page))
+        same_document = self._paragraph_document == document_id
+        prefix = (same_document and not self._paragraph_invalidated and len(snapshot) >= len(self._paragraph_pages)
+                  and all(a[0] == b[0] and a[1] is b[1]
+                          for a, b in zip(self._paragraph_pages, snapshot)))
+        if prefix and len(snapshot) == len(self._paragraph_pages):
+            return
+        selected = p.paragraphs.currentItem()
+        if not prefix:
+            self._paragraph_previous = selected.data(0, Qt.ItemDataRole.UserRole) if selected and same_document else None
+            self._paragraph_timer.stop()
+            self._paragraph_rows = iter(())
+            p.paragraphs.clear()
+        added = snapshot[len(self._paragraph_pages):] if prefix else snapshot
+        self._paragraph_document = document_id
+        self._paragraph_invalidated = False
+        self._paragraph_pages = snapshot
+        self._paragraph_rows = chain(self._paragraph_rows,
+            ((document_id, page, result, match_index) for page, results in added
+             for result in results for match_index in range(len(result['match_rects']))))
+        self._append_paragraph_rows()
+
+    def _append_paragraph_rows(self):
+        p = self.panel
+        rows = list(islice(self._paragraph_rows, 200))
+        with QSignalBlocker(p.paragraphs):
+            p.paragraphs.setUpdatesEnabled(False)
+            try:
+                for document_id, page, result, match_index in rows:
                     key = (document_id, page, result['paragraph_id'], match_index)
                     start, end = result['spans'][match_index]
                     # Keep the matching occurrence visible in the single-line excerpt.
@@ -634,8 +708,17 @@ class SearchController(QObject):
                     item.setToolTip(0, tooltip)
                     item.setToolTip(1, tooltip)
                     p.paragraphs.addTopLevelItem(item)
-                    if key == previous:
+                    if key == self._paragraph_previous:
                         p.paragraphs.setCurrentItem(item)
+            finally:
+                p.paragraphs.setUpdatesEnabled(True)
+        if len(rows) == 200:
+            self._paragraph_timer.start(0)
+        else:
+            self._paragraph_rows = iter(())
+            if self._summarize_after_rows:
+                self._summarize_after_rows = False
+                self._summary()
 
     def _open_document(self, path):
         return next((doc for doc in self.owner.documents.values() if doc.source_path == path), None)
@@ -762,6 +845,7 @@ class SearchController(QObject):
         self.text_size.retranslate()
         if self.floating is not None:
             self.floating.setWindowTitle(tr('搜尋'))
+        self._paragraph_invalidated = True
         self._refresh_files()
         if self.order and not self.pending:
             self._summary()

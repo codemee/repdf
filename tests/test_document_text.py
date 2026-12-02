@@ -8,6 +8,25 @@ from test_navigation import load_window
 from test_search import search_pdf
 
 
+def test_repeated_whole_document_copy_reuses_idle_backend(qtbot, tmp_path):
+    source = tmp_path / 'repeat.pdf'
+    search_pdf(source, [[(40, 300, 'Copy again')]])
+    window, doc = load_window(qtbot, source)
+    window.copy_text_action.setChecked(True)
+    copier = window.document_text
+    copier.start(doc)
+    qtbot.waitUntil(lambda: copier.service is None, timeout=10000)
+    service = copier._idle_service
+    assert service is not None and not service.unavailable
+    copier.start(doc)
+    assert copier.service is service
+    qtbot.waitUntil(lambda: copier.service is None, timeout=10000)
+    assert copier._idle_service is service
+    assert QApplication.clipboard().text() == 'Copy again'
+    copier.cancel()
+    assert copier._idle_service is None and service.closed
+
+
 def test_range_extraction_keeps_only_boundary_text(tmp_path):
     source = tmp_path / 'range.pdf'
     search_pdf(source, [[(40, 300, 'First page')], [], [(40, 300, 'Last page')]])

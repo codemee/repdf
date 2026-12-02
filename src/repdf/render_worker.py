@@ -280,12 +280,12 @@ def serve(
                     documents.release(request['source'])
                     from repdf.annotation_reader_cache import release
                     release(request['source'])
-                elif request.get('type') in ('bookmarks', 'annotations', 'navigate'):
+                elif request.get('type') in ('bookmarks', 'annotations', 'navigate', 'book_page'):
                     owned = request['type'] == 'annotations'
                     document = (pdfium.PdfDocument(request['source'], password=request.get('password')) if owned
                                 else documents.get(request['source'], request.get('password')))
                     try:
-                        if request['type'] == 'navigate':
+                        if request['type'] in ('navigate', 'book_page'):
                             result = resolve_destination(document, request['destination'])
                         else:
                             reader = read_bookmarks if request['type'] == 'bookmarks' else read_annotations

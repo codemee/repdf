@@ -106,10 +106,10 @@ class PngExportController(QObject):
             self.progress.setWindowTitle(tr('輸出 PNG'))
             self.progress.setAutoClose(False)
             self.progress.setAutoReset(False)
-            self.progress.setMinimumDuration(500)
+            self.progress.setMinimumDuration(0)
             self.progress.canceled.connect(self.cancel)
             self.progress.setValue(0)
-            self.service = RenderService(start_render_backend(), self)
+            self.service = RenderService(parent=self, start_backend=start_render_backend)
             self.service.message.connect(self.receive, Qt.ConnectionType.QueuedConnection)
             self.service.request_search({'type': 'export_png', 'generation': session, 'document_id': session,
                 'destination': str(destination), 'staging_dir': self.staging.name, 'overwrite': overwrite,

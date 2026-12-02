@@ -15,9 +15,10 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import TextIO
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 FROZEN_START_TIMEOUT = 120
+BACKEND_START_TIMEOUT = 120
 
 
 def start_render_backend() -> subprocess.Popen[str]:
@@ -35,14 +36,26 @@ def start_render_backend() -> subprocess.Popen[str]:
         creationflags=creation_flags,
     )
     assert process.stdout is not None
-    ready_line = process.stdout.readline()
+    received = threading.Event()
+    startup = []
+    def read_ready():
+        try:
+            startup.append(process.stdout.readline())
+        except (OSError, ValueError):
+            pass
+        finally:
+            received.set()
+    threading.Thread(target=read_ready, daemon=True).start()
+    if not received.wait(BACKEND_START_TIMEOUT):
+        close_render_backend(process, terminate_tree=True)
+        raise RuntimeError(tr('PDF 預覽後端啟動逾時。'))
     try:
-        ready = json.loads(ready_line)
+        ready = json.loads(startup[0] if startup else '')
     except json.JSONDecodeError as exc:
-        process.terminate()
+        close_render_backend(process, terminate_tree=True)
         raise RuntimeError(tr('無法啟動 PDF 預覽後端。')) from exc
     if ready.get("type") != "ready":
-        process.terminate()
+        close_render_backend(process, terminate_tree=True)
         raise RuntimeError(tr('PDF 預覽後端未正確啟動。'))
     return process
 
@@ -111,8 +124,11 @@ def _start_frozen_backend() -> subprocess.Popen[str]:
 
 class RenderService(QObject):
     message = Signal(object)
+    ready = Signal()
+    startup_failed = Signal(str)
 
-    def __init__(self, process: subprocess.Popen[str], parent: QObject | None = None) -> None:
+    def __init__(self, process: subprocess.Popen[str] | None = None, parent: QObject | None = None,
+                 *, start_backend=None) -> None:
         super().__init__(parent)
         self.process = process
         self._lock = threading.Lock()
@@ -120,8 +136,53 @@ class RenderService(QObject):
         self._active_payload = None
         self._pending: OrderedDict[object, dict[str, object]] = OrderedDict()
         self._closed = False
-        self._reader = threading.Thread(target=self._read_loop, daemon=True)
-        self._reader.start()
+        self._starting = process is None
+        self._startup_error = None
+        self._backend_factory = start_backend or start_render_backend
+        self._reader = threading.Thread(target=self._start_backend if self._starting else self._read_loop,
+                                        daemon=True)
+        if self._starting:
+            # Let callers connect signals and enqueue requests before starting.
+            QTimer.singleShot(0, self._begin_startup)
+        else:
+            self._reader.start()
+
+    def _begin_startup(self):
+        if not self._closed:
+            self._reader.start()
+
+    @property
+    def closed(self):
+        return self._closed
+
+    @property
+    def unavailable(self):
+        return (self._closed or self._startup_error is not None
+                or (self.process is not None and self.process.poll() is not None))
+
+    def _start_backend(self):
+        try:
+            process = self._backend_factory()
+        except Exception as exc:
+            with self._lock:
+                self._starting = False
+                self._startup_error = str(exc)
+                if self._closed:
+                    return
+                self.startup_failed.emit(self._startup_error)
+                self._start_next()
+            return
+        with self._lock:
+            self._starting = False
+            self.process = process
+            closed = self._closed
+            if not closed:
+                self.ready.emit()
+                self._start_next()
+        if closed:
+            close_render_backend(process, terminate_tree=True)
+        else:
+            self._read_loop()
 
     def request(
         self, source: Path, scale: float, output_dir: Path, generation: int,
@@ -202,7 +263,8 @@ class RenderService(QObject):
             payload['destination'] = destination
         if password is not None:
             payload['password'] = password
-        key = {'bookmarks': -3_000_000, 'navigate': -4_000_000, 'annotations': -5_000_000}[kind] - document_id
+        key = {'bookmarks': -3_000_000, 'navigate': -4_000_000, 'annotations': -5_000_000,
+               'book_page': -6_000_000}[kind] - document_id
         with self._lock:
             self._pending[key] = payload
             self._pending.move_to_end(key, last=False)
@@ -231,6 +293,8 @@ class RenderService(QObject):
                 self._pending.move_to_end(document_id, last=False)
 
     def _start_next(self) -> None:
+        if self._starting:
+            return
         while self._pending and not self._busy and not self._closed:
             key = next((key for key, value in self._pending.items() if not value.get('background')),
                        next(iter(self._pending)))
@@ -241,11 +305,11 @@ class RenderService(QObject):
                 self._active_payload = None
 
     def _write(self, payload: dict[str, object]) -> bool:
-        stream = self.process.stdin
+        stream = self.process.stdin if self.process is not None else None
         if stream is None or self.process.poll() is not None:
             self.message.emit({
                 "type": "error", "generation": payload["generation"],
-                "message": tr('PDF 預覽後端已停止。'),
+                "message": self._startup_error or tr('PDF 預覽後端已停止。'),
                 "document_id": payload.get('document_id'),
             })
             return False
@@ -291,26 +355,34 @@ class RenderService(QObject):
 
     def close(self, *, terminate_tree: bool = False) -> None:
         with self._lock:
+            if self._closed:
+                return
             self._closed = True
             self._pending.clear()
             self._active_payload = None
-        if self.process.poll() is None:
-            # Windows venv python.exe can be a launcher with a real interpreter
-            # child. Cancel both before closing a pipe blocked in readline().
-            if terminate_tree and sys.platform == 'win32':
-                try:
-                    subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'],
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
-                                   timeout=5, check=False)
-                except (OSError, subprocess.TimeoutExpired):
-                    pass
-            if self.process.poll() is None:
-                self.process.terminate()
+            process = self.process
+        if process is None:
+            return  # A startup in flight disposes its process when it returns.
+        close_render_backend(process, terminate_tree=terminate_tree)
+
+
+def close_render_backend(process, *, terminate_tree=False):
+    if process.poll() is None:
+        # Windows venv python.exe can launch a real interpreter child.
+        if terminate_tree and sys.platform == 'win32':
             try:
-                self.process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-        for stream in (self.process.stdin, self.process.stdout, self.process.stderr):
-            if stream is not None:
-                stream.close()
+                subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+                               timeout=5, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        if process.poll() is None:
+            process.terminate()
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    for stream in (process.stdin, process.stdout, process.stderr):
+        if stream is not None:
+            stream.close()
