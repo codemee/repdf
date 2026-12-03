@@ -120,6 +120,7 @@ Windows 一般啟動先使用 `early_open.py` 的原生 named pipe 轉交檔案�
 - 奇偶頁三態核取方塊位於各頁頁首核取方塊右側；單數頁提供單數工具、雙數頁提供雙數工具，操作該文件的原始頁碼。中央為標籤頁與各文件的可捲動頁面網格。
 - `close_tab_action` 採 `QKeySequence.StandardKey.Close` 的平台標準按鍵，快捷鍵作用於目前視窗，並呼叫既有 `close_tab()` 清理文件。關閉期間或沒有標籤時停用，關閉按鈕 tooltip 顯示本機可用按鍵。
 - 下方狀態列：載入、選取及輸出進度。
+- `Ctrl+0` 執行 Fit，`Ctrl+Alt+0` 回到 100%。`Ctrl+1`–`Ctrl+8` 依作用中窗格目前的排列選取標籤，`Ctrl+9` 選取最後一個；指定序號不存在時維持目前標籤。快捷鍵以主視窗 QAction 註冊，標籤重排或關閉後依即時索引切換，工具提示由實際按鍵綁定產生。
 
 `MainWindow` 管理共享工具列、`PaneWorkspace` 的巢狀 `QSplitter` 與每窗格獨立的 `PaneTabs`、固定文件 ID 與輸出工作 ID；`DocumentView` 各自持有來源、頁數、`selected_pages`、`page_order`、`page_cards`、縮放比例、渲染世代與捲動區。作用中窗格決定共享工具列的文件；每個窗格目前顯示的文件都可持續按需渲染。標籤核取方塊與關閉按鈕綁定文件物件，不以易變的標籤索引保存狀態。
 

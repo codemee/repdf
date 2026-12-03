@@ -4,6 +4,50 @@ from PySide6.QtGui import QKeySequence
 from test_proofreading import files, choose
 
 
+def test_fit_and_actual_size_shortcuts(qtbot, tmp_path):
+    window, (doc,) = files(qtbot, tmp_path, counts=(1,))
+    window.activateWindow()
+    qtbot.waitUntil(window.isActiveWindow)
+    window._set_manual_zoom(125)
+    for action, keys in ((window.fit_action, 'Ctrl+0'),
+                         (window.zoom_reset_action, 'Ctrl+Alt+0')):
+        assert action.shortcut() == QKeySequence(keys)
+        assert action.shortcut().toString(QKeySequence.SequenceFormat.NativeText) in action.toolTip()
+    qtbot.keySequence(window.zoom_slider, QKeySequence('Ctrl+0'))
+    assert doc.fit_mode
+    qtbot.keySequence(window.zoom_slider, QKeySequence('Ctrl+Alt+0'))
+    assert not doc.fit_mode
+    assert doc.zoom == 100
+
+
+def test_numbered_tab_shortcuts_follow_current_order(qtbot, monkeypatch, tmp_path):
+    from repdf.app import MainWindow, DocumentView
+    from test_gui import ready_document
+
+    monkeypatch.setattr(DocumentView, '_queue_all_renders', lambda self: None)
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.show()
+    window.activateWindow()
+    qtbot.waitUntil(window.isActiveWindow)
+    qtbot.keySequence(window, QKeySequence('Ctrl+9'))
+    assert window.tabs.currentIndex() == -1
+    docs = [ready_document(window, tmp_path / f'{i}.pdf', 1) for i in range(10)]
+    window.tabs.tabBar().moveTab(9, 0)
+    for number in range(1, 9):
+        qtbot.keySequence(window.zoom_slider, QKeySequence(f'Ctrl+{number}'))
+        assert window.tabs.currentIndex() == number - 1
+    qtbot.keySequence(window.zoom_slider, QKeySequence('Ctrl+9'))
+    assert window.current_document() is docs[8]
+    while window.tabs.count() > 2:
+        window.close_tab(window.tabs.count() - 1)
+    qtbot.keySequence(window, QKeySequence('Ctrl+8'))
+    assert window.tabs.currentIndex() == 1
+    qtbot.keySequence(window, QKeySequence('Ctrl+1'))
+    qtbot.keySequence(window, QKeySequence('Ctrl+9'))
+    assert window.tabs.currentIndex() == 1
+
+
 @pytest.mark.parametrize('mode', ['normal', 'fullscreen', 'comparison'])
 def test_trim_and_annotation_shortcuts_in_each_view(qtbot, tmp_path, mode):
     window, docs = files(qtbot, tmp_path, trim=True)

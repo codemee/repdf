@@ -408,7 +408,7 @@ def test_toolbar_shortcuts_and_zoom_limits(qtbot, monkeypatch) -> None:
     assert window.zoom_slider.value() == 100
     window.zoom_slider.setValue(200)
     assert not window.zoom_in_action.isEnabled()
-    qtbot.keyClick(window, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier)
+    qtbot.keyClick(window, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     assert window.zoom_slider.value() == 100
     assert window.zoom_in_action.isEnabled()
     window.zoom_slider.setValue(25)

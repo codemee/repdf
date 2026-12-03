@@ -926,6 +926,13 @@ class MainWindow(QMainWindow):
         self.previous_tab_action.setShortcuts(previous_tab_keys)
         self.previous_tab_action.triggered.connect(lambda: self._cycle_tab(-1))
         self.addAction(self.previous_tab_action)
+        self.select_tab_actions = []
+        for number in range(1, 10):
+            action = QAction(f'Ctrl+{number}', self)
+            action.setShortcut(QKeySequence(f'Ctrl+{number}'))
+            action.triggered.connect(lambda _checked=False, number=number: self._select_tab(number))
+            self.addAction(action)
+            self.select_tab_actions.append(action)
         close_keys = QKeySequence.keyBindings(QKeySequence.StandardKey.Close)
         names = [sequence.toString(QKeySequence.SequenceFormat.NativeText) for sequence in close_keys]
         names = sorted((name for name in names if name and name != "Close"),
@@ -1102,7 +1109,7 @@ class MainWindow(QMainWindow):
         self.zoom_in_action.triggered.connect(lambda: self._adjust_zoom(25))
         self.addAction(self.zoom_in_action)
         self.zoom_reset_action = QAction("100%", self)
-        self.zoom_reset_action.setShortcut(QKeySequence("Ctrl+0"))
+        self.zoom_reset_action.setShortcut(QKeySequence("Ctrl+Alt+0"))
         self.zoom_reset_action.setToolTip(
             tr('頁面顯示比例：25%–200%\n拖曳右側滑桿調整比例；點擊比例回到 100%。\n100% 以 96 DPI 顯示 PDF 頁面。')
         )
@@ -1122,6 +1129,8 @@ class MainWindow(QMainWindow):
         zoom_row.addWidget(self.zoom_display)
         zoom_row.addWidget(self.zoom_slider)
         self.fit_action = QAction("Fit", self)
+        self.fit_action.setShortcut(QKeySequence("Ctrl+0"))
+        self.addAction(self.fit_action)
         self.fit_action.setCheckable(True)
         self.fit_action.setToolTip(tr("Fit：將目前單頁等比例縮放至預覽區，視窗調整時自動適應"))
         self.fit_action.triggered.connect(self._fit_page)
@@ -1655,6 +1664,11 @@ class MainWindow(QMainWindow):
         count = self.tabs.count()
         if count > 1:
             self.tabs.setCurrentIndex((self.tabs.currentIndex() + step) % count)
+
+    def _select_tab(self, number: int) -> None:
+        index = self.tabs.count() - 1 if number == 9 else number - 1
+        if 0 <= index < self.tabs.count():
+            self.tabs.setCurrentIndex(index)
 
     def ordered_documents(self):
         return self.workspace.documents()

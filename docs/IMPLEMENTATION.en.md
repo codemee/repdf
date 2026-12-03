@@ -119,6 +119,7 @@ On window close, `closeEvent()`:
 - The fixed toolbar contains file and reading actions. The status bar places a fixed-width zoom percentage and a shrinkable slider before the page controls. Clicking the percentage resets to 100%; its tooltip describes zoom controls. Zoom QActions belong to the main window and provide shortcuts without separate buttons.
 - File QActions centralize enabled state and shortcuts. Tabs show full source paths in tooltips. The window title remains `RePDF <version>`, independent of language and current file.
 - Odd/even tri-state checkboxes follow file actions.
+- `Ctrl+0` fits the page; `Ctrl+Alt+0` resets to 100%. `Ctrl+1`–`Ctrl+8` select a tab in the active pane's current order, and `Ctrl+9` selects its last tab. Missing positions leave the current tab unchanged. Main-window QActions resolve the current index after reordering or closing tabs, and tooltips reflect the actual bindings.
 - `close_tab_action` uses `QKeySequence.StandardKey.Close`, a window-scoped shortcut, and the existing `close_tab()` cleanup. It is disabled during closing or without tabs. Close-button tooltips show platform shortcuts.
 - The status bar reports loading, selection, and export progress.
 
