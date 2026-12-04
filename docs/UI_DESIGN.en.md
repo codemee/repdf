@@ -292,7 +292,7 @@ A color swatch on the same row configures match highlighting, using a 34 × 34 b
 
 - Markup, text-annotation and drawing controls sit in the second toolbar. Each uses a 34 × 34 main button plus a 14 × 32 arrow, spacing 2, and a 20 × 20 icon with 1 px strokes.
 - Popup style panels provide line icons, swatches, widths and text styles without a fixed sidebar. Selected callouts show accent-coloured corner and arrow handles and support inline text editing.
-- Application artwork is retained, centred by its visible bounds and fitted to 92% of the canvas consistently for windows, Windows ICO and macOS ICNS.
+- Application artwork is retained, centred by its visible bounds and fitted to 92% of the canvas consistently for windows and Windows ICO; macOS uses a dedicated icon with its own squircle (824 of 1024px, per Apple's icon template) to match system applications.
 
 - Clicking a target automatically places a text box with space for at least one line nearby. An outside click only finishes editing. Dragged boxes and handles share the same preview coordinates.
 - Information, warning, error, question and unsaved-change prompts share flat Qt message boxes: a 24px outline icon, 12pt heading and 10pt body on the current theme background. Buttons are 34px high, at least 88px wide, with a 4px radius and transparent borders. Hover/default buttons use the toolbar’s subtle background; pressed buttons darken. There is no solid blue primary button.

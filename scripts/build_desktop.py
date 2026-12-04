@@ -27,10 +27,12 @@ def main() -> None:
     from collect_licenses import collect
     collect(OUT / 'licenses')
     from repdf.icon_layout import fitted_icon
-    image=fitted_icon(ROOT / 'src/repdf/assets/repdf.png')
     if sys.platform == 'darwin':
-        image.save(OUT / 'repdf.icns',format='ICNS')
+        from PIL import Image
+        with Image.open(ROOT / 'src/repdf/assets/repdf-macos.png') as image:
+            image.save(OUT / 'repdf.icns',format='ICNS')
     else:
+        image=fitted_icon(ROOT / 'src/repdf/assets/repdf.png')
         image.save(OUT / 'repdf.ico',format='ICO',sizes=[(n,n) for n in (16,20,24,32,40,48,64,128,256)])
         from windows_version import version_info_text
         (OUT / 'windows-version.txt').write_text(version_info_text(version), encoding='utf-8')

@@ -357,11 +357,10 @@ def test_annotation_coordinates_round_trip_with_crop(rotation):
         ) and restored.y() == pytest.approx(point.y())
 
 
-@pytest.mark.parametrize("platform, coverage", [("darwin", 0.80), ("win32", 0.92), ("linux", 0.92)])
-def test_application_icon_uses_consistent_visual_size(monkeypatch, platform, coverage):
+def test_application_icon_uses_consistent_visual_size():
     from repdf import icon_layout
 
-    monkeypatch.setattr(icon_layout.sys, "platform", platform)
+    coverage = 0.92
     image = icon_layout.fitted_icon(Path(__file__).parents[1] / "src/repdf/assets/repdf.png", 256)
     box = image.getchannel("A").point(lambda a: 255 if a >= 32 else 0).getbbox()
     assert max(box[2] - box[0], box[3] - box[1]) / 256 == pytest.approx(coverage, abs=0.01)
@@ -1379,3 +1378,13 @@ def test_markup_companion_real_selection_saves_and_reopens_pair(qtbot, tmp_path)
         "underline",
         "callout",
     }
+
+
+def test_macos_icon_carries_its_own_squircle():
+    from PIL import Image
+
+    image = Image.open(Path(__file__).parents[1] / "src/repdf/assets/repdf-macos.png").convert("RGBA")
+    box = image.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox()
+    assert image.size == (1024, 1024)
+    assert (box[2] - box[0]) / 1024 == pytest.approx(824 / 1024, abs=0.01)
+    assert image.getpixel((512, 512))[3] == 255 and image.getpixel((2, 2))[3] == 0

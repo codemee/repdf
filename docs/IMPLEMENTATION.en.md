@@ -298,7 +298,7 @@ File dialogs use `DontUseNativeDialog`, Qt's `qtbase_zh_TW.qm`, and standard-but
 
 `configure_application()` tries Microsoft JhengHei UI, Microsoft JhengHei, Noto Sans TC, then Arial.
 
-Application assets are `src/repdf/assets/repdf.png` and `repdf.ico`. Runtime and cloud builds share `icon_layout.fitted_icon()`: measure visible alpha ≥ 32, remove excess padding and fit proportionally into 92% of a square canvas. Build-time Windows ICO includes 16, 20, 24, 32, 40, 48, 64, 128 and 256px; macOS ICNS uses the same optical size.
+Application assets are `src/repdf/assets/repdf.png` and `repdf.ico`. Runtime and cloud builds share `icon_layout.fitted_icon()`: measure visible alpha ≥ 32, remove excess padding and fit proportionally into 92% of a square canvas. Build-time Windows ICO includes 16, 20, 24, 32, 40, 48, 64, 128 and 256px; macOS instead uses `repdf-macos.png` (generated from `repdf.png` by `scripts/export_macos_icon.py`) as the ICNS source and as the Dock icon when running from source: the artwork sits on its own Apple-template squircle (824px of the 1024px canvas).
 
 ## 12. Test coverage
 
@@ -381,7 +381,7 @@ Packaged smoke tests must stop render backends holding cached PDFs before removi
 - [`packaging/repdf.spec`](../packaging/repdf.spec) defines Windows EXE/macOS App modes and collected resources.
 - RapidOCR configuration, recognition/detection models, and ONNX Runtime native libraries are collected. The unused orientation classification model is excluded.
 - Installed `repdf` distribution metadata is collected so window and package versions agree.
-- Application icons share `icon_layout.fitted_icon()`: on macOS the artwork spans 80% of the canvas, retaining transparent margins for both the runtime Dock icon and packaged ICNS; other platforms retain 92%.
+- Application icons: Windows and Linux use `icon_layout.fitted_icon()` with the artwork at 92% of the canvas; macOS uses `repdf-macos.png`, which carries its own squircle so the system adds no gray backing plate and the Dock size matches Finder, App Store, etc. The packaged `.app` does not override the Dock icon at runtime, so it uses the same `.icns` whether running or not.
 - [`scripts/build_desktop.py`](../scripts/build_desktop.py) runs PyInstaller, packaged functional checks, DMG creation, and SHA256 generation.
 - macOS uses system `ditto` and `hdiutil` to create and verify DMGs.
 - [`entrypoint.py`](../src/repdf/entrypoint.py) detects backend and smoke-test modes before loading the GUI, preventing child processes from opening another window.

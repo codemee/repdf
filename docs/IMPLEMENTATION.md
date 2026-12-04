@@ -314,7 +314,7 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 3. Noto Sans TC
 4. Arial
 
-圖示位於 `src/repdf/assets/repdf.png` 與 `repdf.ico`。視窗與雲端打包共用 `icon_layout.fitted_icon()`，以 alpha ≥ 32 的可見範圍去除多餘留白，等比例置中至畫布 92%。Windows ICO 於建置時產生，包含 16、20、24、32、40、48、64、128、256px；macOS ICNS 使用相同視覺比例。
+圖示位於 `src/repdf/assets/repdf.png` 與 `repdf.ico`。視窗與雲端打包共用 `icon_layout.fitted_icon()`，以 alpha ≥ 32 的可見範圍去除多餘留白，等比例置中至畫布 92%。Windows ICO 於建置時產生，包含 16、20、24、32、40、48、64、128、256px；macOS 另用 `repdf-macos.png`（`scripts/export_macos_icon.py` 由 `repdf.png` 產生）作為 ICNS 來源與原始碼執行時的 Dock 圖示：圖案放在自帶的 Apple 範本圓角方形底上（底占 1024px 畫布的 824px）。
 
 ## 12. 測試覆蓋範圍
 
@@ -397,7 +397,7 @@ Fit 使用最近點擊且仍可見的頁面，或距預覽區中央最近的頁�
 - [`packaging/repdf.spec`](../packaging/repdf.spec)：定義 Windows EXE 與 macOS App 的封裝模式和資源收集。
 - 收集 RapidOCR 設定、辨識／偵測模型及 ONNX Runtime 原生函式庫；不攜帶未使用的方向分類模型。
 - 同時收集已安裝的 `repdf` distribution metadata，讓視窗與套件版本保持一致。
-- 應用程式圖示由 `icon_layout.fitted_icon()` 統一產生：macOS 的圖案最長邊占畫布 80%，四周保留透明留白，供執行時 Dock 圖示與打包 ICNS 共用；其他平台維持 92%。
+- 應用程式圖示：Windows／Linux 由 `icon_layout.fitted_icon()` 產生，圖案占畫布 92%；macOS 使用自帶圓角方形底的 `repdf-macos.png`，系統不會再補灰色底板，Dock 大小與 Finder、App Store 等一致。打包後的 `.app` 不在執行時覆蓋 Dock 圖示，執行與否都使用 `.icns`，大小固定。
 - [`scripts/build_desktop.py`](../scripts/build_desktop.py)：執行 PyInstaller、封裝後功能檢查、DMG 建立與 SHA256 校驗檔產生。
 - macOS 使用系統內建的 `ditto` 與 `hdiutil` 建立並驗證 DMG。
 - [`entrypoint.py`](../src/repdf/entrypoint.py)：在載入 GUI 前辨識背景後端與封裝自我檢查模式，避免子程序再次開啟 GUI。

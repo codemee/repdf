@@ -2355,6 +2355,9 @@ class MainWindow(QMainWindow):
 
 
 def load_app_icon() -> QIcon:
+    if sys.platform == 'darwin':
+        # macOS needs the icon's own squircle; see scripts/export_macos_icon.py.
+        return QIcon(str(files('repdf').joinpath('assets', 'repdf-macos.png')))
     from repdf.icon_layout import fitted_icon
     import io
     from PySide6.QtGui import QPixmap
@@ -2372,7 +2375,10 @@ def configure_application(app: QApplication) -> None:
     app.setApplicationName("RePDF")
     app.setOrganizationName("repdf")
     app.setStyle("Fusion")
-    app.setWindowIcon(load_app_icon())
+    # The packaged macOS app leaves the Dock icon to the bundle's .icns, which is
+    # identical whether running or not; overriding it at runtime changes its size.
+    if not (sys.platform == 'darwin' and getattr(sys, 'frozen', False)):
+        app.setWindowIcon(load_app_icon())
     available = set(QFontDatabase.families())
     for family in (
         "Microsoft JhengHei UI",
