@@ -107,9 +107,9 @@ def test_unequal_page_counts_sync_only_pages_and_crop(qtbot, tmp_path, start_wit
     qtbot.mouseClick(frame.title, Qt.MouseButton.LeftButton)
     qtbot.keyClick(viewer, Qt.Key.Key_PageDown)
     assert all(v.page_index == 2 for v in viewer.views.values())
-    window._toggle_trim_view(True)
-    assert first.trim_view and second.trim_view
     window._toggle_trim_view(False)
+    assert first.trim_view and second.trim_view
+    window._toggle_trim_view(True)
     assert not first.trim_view and not second.trim_view
     window._zoom_changed(120)
     assert first.zoom == 120 and second.zoom != 120
@@ -119,7 +119,7 @@ def test_unequal_page_counts_sync_only_pages_and_crop(qtbot, tmp_path, start_wit
     viewer.show_page(0)
     assert viewer.views[first.document_id].page_index == 0
     assert viewer.views[second.document_id].page_index == 2
-    window._toggle_trim_view(True)
+    window._toggle_trim_view(False)
     assert first.trim_view and not second.trim_view
 
 

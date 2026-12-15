@@ -82,7 +82,7 @@ SVG 匯出需要另外安裝 Poppler；桌面套件與 PyPI 套件都不內附�
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-split-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-split.png" width="24" alt="拆分輸出圖示"></picture> | 拆分輸出 | 將選取頁面逐頁存成獨立 PDF 或 PNG；未選頁時使用目前檢視頁面。 | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-zoom-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-zoom.png" width="160" alt="顯示比例與縮放滑桿"></picture> | 顯示比例 | 滑桿調整 25%–200%；點擊比例回到 100%。鍵盤縮放每次調整 25 個百分點。 | 放大：<kbd>Ctrl</kbd>+<kbd>+</kbd>／<kbd>Ctrl</kbd>+<kbd>=</kbd>；縮小：<kbd>Ctrl</kbd>+<kbd>-</kbd>；100%：<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-fit-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-fit.png" width="24" alt="Fit 圖示"></picture> | Fit | 將目前單頁等比例縮放至預覽區；調整視窗大小時自動適應。拖動滑桿或使用縮放快捷鍵會回到手動比例。 | <kbd>Ctrl</kbd>+<kbd>0</kbd> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-trim-view-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-trim-view.png" width="24" alt="裁切檢視圖示"></picture> | 裁切檢視 | 依 TrimBox 或可辨識的四角向量裁切線顯示裁切範圍；不修改 PDF。 | <kbd>Alt</kbd>+<kbd>C</kbd> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-trim-view-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-trim-view.png" width="24" alt="顯示裁切線圖示"></picture> | 顯示裁切線 | 有灰底顯示完整頁面（含裁切線），無灰底只顯示 TrimBox 或可辨識四角向量裁切線內的範圍；不修改 PDF。 | <kbd>Alt</kbd>+<kbd>C</kbd> |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-fullscreen-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-fullscreen.png" width="24" alt="全螢幕"></picture> | 全螢幕 | 主按鈕開啟上次選擇的模式，右側下拉箭頭選擇單頁、對頁或封面＋對頁。 | <kbd>F11</kbd> 開啟／返回；<kbd>Esc</kbd> 返回 |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-system-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-system.png" width="24" alt="跟隨系統語言"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-zh-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-zh.png" width="24" alt="繁體中文"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-en-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-language-en.png" width="24" alt="English"></picture> | 介面語言 | 點擊依序切換「跟隨系統 → 繁體中文 → English」，選擇會記住。 | — |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-system-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-system.png" width="24" alt="跟隨系統配色：左白右黑圓形"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-light-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-light.png" width="24" alt="淺色：太陽"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-dark-dark.png"><img src="https://raw.githubusercontent.com/codemee/repdf/main/docs/images/toolbar-theme-dark.png" width="24" alt="深色：月亮"></picture> | 介面配色 | 點擊依序切換「跟隨系統 → 淺色 → 深色」，選擇會記住。 | — |
@@ -163,9 +163,9 @@ SVG 匯出需要另外安裝 Poppler；桌面套件與 PyPI 套件都不內附�
 ### 存檔與另存新檔
 
 - 新開啟的 PDF 預設使用 Fit 模式，自動適應閱讀區；調整比例可切換為手動縮放。
-- 「裁切檢視」優先使用有效 TrimBox；沒有 TrimBox 時辨識頁邊完整的四角向量裁切線。兩者都沒有或記號不完整時維持完整頁面，工具停用；影像中的裁切線目前不辨識。啟用後頁卡依裁切範圍縮小，框外留白不再佔用檢視空間；此模式不修改 PDF。
-- 全螢幕的單頁、雙頁與封面模式也支援裁切檢視，可在懸浮工具列用裁切圖示切換；顯示組合中有可確認的裁切範圍時工具才會啟用。
-- 裁切檢視的啟用／停用狀態依檔案路徑記錄，重新開啟同一份 PDF 或恢復工作區時套用；未記錄的檔案預設停用。
+- 「顯示裁切線」工具（圖示為裁切角線加眼睛）優先使用有效 TrimBox；沒有 TrimBox 時辨識頁邊完整的四角向量裁切線。兩者都沒有或記號不完整時維持完整頁面，工具停用；影像中的裁切線目前不辨識。按掉灰底後頁卡依裁切範圍縮小，框外留白不再佔用檢視空間；此模式不修改 PDF。
+- 全螢幕的單頁、雙頁與封面模式也支援裁切檢視，可在懸浮工具列用同一圖示切換；顯示組合中有可確認的裁切範圍時工具才會啟用。
+- 顯示裁切線的開關狀態依檔案路徑記錄，重新開啟同一份 PDF 或恢復工作區時套用；未記錄的檔案預設有灰底，顯示原始完整頁面。
 - 拖曳調整頁面順序後，標籤名稱會顯示 `*`；點「存檔」或按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 儲存原 PDF。
 - 點「另存新檔」或按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>，選擇另一個檔名；儲存完成後，標籤改為新檔案。macOS 使用 <kbd>⌘</kbd> 取代 <kbd>Ctrl</kbd>。
 - 存檔包含目前標籤的所有頁面，與頁面及標籤核取方塊無關；「重組輸出／拆分」使用勾選內容，沒有可輸出的勾選頁面時使用目前檢視頁面。
@@ -207,7 +207,7 @@ SVG 匯出需要另外安裝 Poppler；桌面套件與 PyPI 套件都不內附�
 
 ### 全螢幕校對
 
-全螢幕懸浮工具列預設展開，以完整工具寬度顯示；畫面過窄才將群組放入三點選單。 工具列最右側的頁碼欄位可輸入原始 PDF 頁碼，按 Enter 跳頁、Esc 取消，旁邊顯示總頁數；校對模式跟隨目前取得焦點的文件，並沿用同步跳頁與超界保護。Alt+C 切換裁切檢視，Alt+D 切換註解窗格，一般、全螢幕及校對模式皆可使用。目前頁面顯示完成後，會在閒置時逐頁預載接下來兩組頁面。每份全螢幕文件最多快取八頁／128 MiB，依檢視區實際大小與螢幕像素比例準備；視窗、模式、裁切或註解變更會讓舊快取失效。待處理的前景操作優先；已在渲染的一頁會先完成。
+全螢幕懸浮工具列預設展開，以完整工具寬度顯示；畫面過窄才將群組放入三點選單。 工具列最右側的頁碼欄位可輸入原始 PDF 頁碼，按 Enter 跳頁、Esc 取消，旁邊顯示總頁數；校對模式跟隨目前取得焦點的文件，並沿用同步跳頁與超界保護。Alt+C 切換顯示裁切線，Alt+D 切換註解窗格，一般、全螢幕及校對模式皆可使用。目前頁面顯示完成後，會在閒置時逐頁預載接下來兩組頁面。每份全螢幕文件最多快取八頁／128 MiB，依檢視區實際大小與螢幕像素比例準備；視窗、模式、裁切或註解變更會讓舊快取失效。待處理的前景操作優先；已在渲染的一頁會先完成。
 
 - 校對模式僅在全螢幕生效：勾選剛好兩個標籤後按全螢幕，固定左右各顯示一份 PDF，與一般分割窗格配置無關。未勾選時使用目前作用中文件；只勾選一份時，以該文件進入一般全螢幕。
 - 校對模式同樣提供單頁、對頁、封面＋對頁選單，主工具列與全螢幕懸浮工具列皆可切換。兩份文件各依選定模式呈現；未同步時保留各自閱讀位置，啟用同步時對齊頁次，超界則保留原模式與頁次。

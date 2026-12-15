@@ -66,7 +66,7 @@ The main row places Open, Save, Save As, Print, Search, Bookmarks, Annotations, 
 
 File, selection, and text tools are on the left. Stretchable space separates them from preview modes, language, and theme controls on the right. Zoom percentage and its slider sit in the status bar before the page controls.
 
-Zoom percentage and its slider remain in the status bar and stay outside toolbar overflow; the slider shrinks in narrow windows. Fit, cropped view, synchronized proofreading and fullscreen form one toolbar group. The Windows and macOS panels share the original actions and menus. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
+Zoom percentage and its slider remain in the status bar and stay outside toolbar overflow; the slider shrinks in narrow windows. Fit, show-crop-marks, synchronized proofreading and fullscreen form one toolbar group. The Windows and macOS panels share the original actions and menus. Caption hover state comes from Qt enter/leave events and Windows non-client messages. Background colors use the main window palette to avoid theme misclassification caused by transparent button QSS.
 
 ### Tool button states
 

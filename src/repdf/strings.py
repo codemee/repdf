@@ -51,6 +51,8 @@ ENGLISH = {
     'PDF 輸出選項': 'PDF export options',
     '將輸出頁面裁切至 TrimBox，隱藏框外裁切線並移除 TrimBox 設定；無 TrimBox 時保留原頁面': 'Crop exported pages to TrimBox, hide marks outside it and remove the TrimBox setting; keep pages without TrimBox unchanged',
     '裁切檢視': 'Cropped view',
+    '顯示裁切線': 'Show crop marks',
+    '按下顯示裁切線；放開則依 TrimBox 或可辨識的四角裁切線，只顯示裁切區域（不修改原檔）': 'Pressed: show crop marks. Released: show only the trim area from the TrimBox or recognized corner crop marks (does not change the file)',
     '優先依 TrimBox，否則依可辨識的四角裁切線檢視（不修改原檔）': 'View the TrimBox, or recognized corner crop marks when no TrimBox exists (does not change the file)',
     'PDF 檔案已更新': 'PDF file changed',
     '「{name}」在磁碟上已更新。': '“{name}” has changed on disk.',

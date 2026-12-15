@@ -294,6 +294,17 @@ def toolbar_icon(kind: str) -> QIcon:
             painter.restore()
             painter.drawPolyline(QPolygonF([QPointF(16, 1), QPointF(16, 8), QPointF(23, 8)]))
             painter.drawPolyline(QPolygonF([QPointF(13, 4), QPointF(20, 4), QPointF(20, 11)]))
+        if kind == 'trim_view':
+            painter.save()
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+            painter.fillRect(QRectF(11, 11, 13, 13), Qt.GlobalColor.transparent)
+            painter.restore()
+            eye = QPainterPath(QPointF(12, 18))
+            eye.quadTo(QPointF(17.5, 11.5), QPointF(23, 18))
+            eye.quadTo(QPointF(17.5, 24.5), QPointF(12, 18))
+            painter.drawPath(eye)
+            painter.setBrush(painter.pen().color())
+            painter.drawEllipse(QPointF(17.5, 18), 1.6, 1.6)
         if checked_badge:
             painter.save()
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)

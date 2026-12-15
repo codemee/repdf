@@ -640,7 +640,7 @@ class MainWindow(QMainWindow):
                 has_trim = any(page in view.document.trim_boxes
                                for view in viewer.views.values() for page in view.visible_pages)
             self.trim_view_action.setEnabled(has_trim)
-            self.trim_view_action.setChecked(bool(has_trim and doc.trim_view))
+            self.trim_view_action.setChecked(not (has_trim and doc.trim_view))
         label = doc.page_labels.get(current) if ready else None
         has_book_pages = bool(label) or bool(ready and any(doc.page_labels.values()))
         self.book_page_caption.setVisible(has_book_pages)
@@ -1135,11 +1135,11 @@ class MainWindow(QMainWindow):
         self.fit_action.setToolTip(tr("Fit：將目前單頁等比例縮放至預覽區，視窗調整時自動適應"))
         self.fit_action.triggered.connect(self._fit_page)
         self.toolbar.addAction(self.fit_action)
-        self.trim_view_action = QAction(tr('裁切檢視'), self)
+        self.trim_view_action = QAction(tr('顯示裁切線'), self)
         self.trim_view_action.setShortcut(QKeySequence('Alt+C'))
         self.addAction(self.trim_view_action)
         self.trim_view_action.setCheckable(True)
-        self.trim_view_action.setToolTip(tr('優先依 TrimBox，否則依可辨識的四角裁切線檢視（不修改原檔）'))
+        self.trim_view_action.setToolTip(tr('按下顯示裁切線；放開則依 TrimBox 或可辨識的四角裁切線，只顯示裁切區域（不修改原檔）'))
         self.trim_view_action.triggered.connect(self._toggle_trim_view)
         self.toolbar.addAction(self.trim_view_action)
         self.sync_views_action = QAction(tr('同步校對'), self)
@@ -1359,7 +1359,8 @@ class MainWindow(QMainWindow):
         if doc is not None and doc.ready:
             doc.fit_page()
 
-    def _toggle_trim_view(self, checked):
+    def _toggle_trim_view(self, show_marks):
+        checked = not show_marks  # 工具列按下＝顯示裁切線；未按下＝只顯示裁切區域
         doc = self.current_document()
         if doc is None or not doc.ready:
             return
