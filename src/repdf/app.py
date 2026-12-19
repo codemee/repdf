@@ -54,7 +54,7 @@ from repdf.core import (
     DocumentSelection,
 )
 from repdf import __version__
-from repdf.strings import tr, localize_text
+from repdf.strings import tr, localize_text, mnemonic as mn, strip_mnemonic
 from repdf.workspace import PaneWorkspace
 from repdf.icons import toolbar_icon
 from repdf.theme import ThemeController
@@ -63,6 +63,7 @@ from repdf.renderer import RenderService, start_render_backend
 from repdf.extraction_notice import ExtractionNotice
 from repdf.widgets import PageCard, PageGrid, PageGridLayout, PdfPasswordDialog
 from repdf.page_selection import choose_page_range
+from repdf.context_menus import show_page_menu
 from repdf.toolbar import OverflowToolBar
 from repdf.shortcut_hints import ShortcutHints, native_shortcuts
 from repdf.message_dialogs import unsaved_changes_message
@@ -216,6 +217,7 @@ class DocumentView(QWidget):
         card.selection_changed.connect(self._page_selection_changed)
         card.reorder_requested.connect(self._move_page)
         card.focused.connect(self._focus_page)
+        card.context_requested.connect(lambda index, position: show_page_menu(self, index, position))
         card.text_selected.connect(lambda index, start, end, preview=card.preview:
                                   self.owner._copy_text_selection(self, index, preview, start, end))
         card.selection_preview.connect(lambda index, start, end, preview=card.preview:
@@ -285,6 +287,14 @@ class DocumentView(QWidget):
         self.selected_pages = set_parity(
             self.selected_pages, self.page_count, odd, checked
         )
+        for card in self.page_cards:
+            card.set_selected(card.page_index in self.selected_pages)
+        self._selection_updated()
+
+    def set_selected_pages(self, pages) -> None:
+        if self.owner._export_running:
+            return
+        self.selected_pages = set(pages)
         for card in self.page_cards:
             card.set_selected(card.page_index in self.selected_pages)
         self._selection_updated()
@@ -1074,7 +1084,7 @@ class MainWindow(QMainWindow):
         self.export_options_menus = []
         previous_crop = self.settings.value('export/remove_trimbox', False, type=bool)
         for kind, action in (('export', self.export_action), ('split', self.split_action)):
-            crop_action = QAction(tr('依 TrimBox 裁切（隱藏裁切線）'), self)
+            crop_action = QAction(mn(tr('依 TrimBox 裁切（隱藏裁切線）'), 'C'), self)
             crop_action.setCheckable(True)
             crop_action.setToolTip(tr('將輸出頁面裁切至 TrimBox，隱藏框外裁切線並移除 TrimBox 設定；無 TrimBox 時保留原頁面'))
             key = f'export/{kind}_remove_trimbox'
@@ -1154,13 +1164,13 @@ class MainWindow(QMainWindow):
         self.fullscreen_action.setToolTip(tr('全螢幕'))
         self.fullscreen_action.triggered.connect(self._toggle_fullscreen_preview)
         self.addAction(self.fullscreen_action)
-        self.single_action = QAction(tr('全螢幕單頁'), self)
+        self.single_action = QAction(mn(tr('全螢幕單頁'), 'S'), self)
         self.single_action.setToolTip(tr('全螢幕單頁'))
         self.single_action.triggered.connect(lambda: self._show_fullscreen_preview('single'))
-        self.spread_action = QAction(tr("全螢幕對頁"), self)
+        self.spread_action = QAction(mn(tr("全螢幕對頁"), 'F'), self)
         self.spread_action.setToolTip(tr("全螢幕對頁：依目前順序兩頁並排；Esc 結束，方向鍵／Page Up／Page Down 切頁，可勾選頁面"))
         self.spread_action.triggered.connect(lambda: self._show_fullscreen_preview("spread"))
-        self.cover_action = QAction(tr("全螢幕封面＋對頁"), self)
+        self.cover_action = QAction(mn(tr("全螢幕封面＋對頁"), 'C'), self)
         self.cover_action.setToolTip(tr("全螢幕封面＋對頁：第一頁單獨顯示，其餘兩頁並排；Esc 結束，方向鍵／Page Up／Page Down 切頁，可勾選頁面"))
         self.cover_action.triggered.connect(lambda: self._show_fullscreen_preview("cover"))
         self.fullscreen_menu = QMenu(tr('全螢幕模式'), self)
@@ -1262,11 +1272,11 @@ class MainWindow(QMainWindow):
         language = self.language_controller
         language_names = {"system": tr("跟隨系統"), "zh": tr("中文"), "en": "English"}
         theme_names = {"system": tr("跟隨系統"), "light": tr("淺色"), "dark": tr("深色")}
-        self.language_action.setText(tr("介面語言：{mode}", mode=language_names[language.mode]))
+        self.language_action.setText(mn(tr("介面語言：{mode}", mode=language_names[language.mode]), 'L'))
         self.language_action.setIcon(toolbar_icon("language_" + language.mode))
         self.language_action.setToolTip(tr("介面語言：{mode}（目前：{language}）\n點擊依序切換：跟隨系統 → 中文 → English",
                                           mode=language_names[language.mode], language=language_names[language.language]))
-        self.theme_action.setText(tr("介面配色：{mode}", mode=theme_names[self._theme_controller.mode]))
+        self.theme_action.setText(mn(tr("介面配色：{mode}", mode=theme_names[self._theme_controller.mode]), 'T'))
         self.theme_action.setIcon(toolbar_icon("theme_" + self._theme_controller.mode))
         self.theme_action.setToolTip(tr("介面配色：{mode}\n點擊依序切換：跟隨系統 → 淺色 → 深色",
                                       mode=theme_names[self._theme_controller.mode]))
@@ -1775,7 +1785,7 @@ class MainWindow(QMainWindow):
         self.fullscreen_menu_button.setEnabled(available)
         mode_action = {'single': self.single_action, 'spread': self.spread_action,
                        'cover': self.cover_action}[self.fullscreen_mode]
-        self.fullscreen_action.setToolTip(tr('全螢幕模式：{mode}', mode=mode_action.text()))
+        self.fullscreen_action.setToolTip(tr('全螢幕模式：{mode}', mode=strip_mnemonic(mode_action.text())))
         self.spread_action.setEnabled(available)
         self.cover_action.setEnabled(available)
         self.copy_text_action.setEnabled(available)
@@ -1881,11 +1891,11 @@ class MainWindow(QMainWindow):
         dialog.setText(tr('「{name}」在磁碟上已更新。', name=doc.source_path.name))
         if doc.modified:
             dialog.setInformativeText(tr('此標籤有尚未儲存的變更。重新載入會捨棄這些變更；也可以先另存新檔。'))
-            save_as = dialog.addButton(tr('另存新檔'), QMessageBox.ButtonRole.ActionRole)
+            save_as = dialog.addButton(mn(tr('另存新檔'), 'S'), QMessageBox.ButtonRole.ActionRole)
         else:
             save_as = None
-        reload_button = dialog.addButton(tr('重新載入'), QMessageBox.ButtonRole.AcceptRole)
-        dialog.addButton(tr('保留目前內容'), QMessageBox.ButtonRole.RejectRole)
+        reload_button = dialog.addButton(mn(tr('重新載入'), 'R'), QMessageBox.ButtonRole.AcceptRole)
+        dialog.addButton(mn(tr('保留目前內容'), 'K'), QMessageBox.ButtonRole.RejectRole)
         dialog.setDefaultButton(reload_button if not doc.modified else save_as)
         dialog.exec()
         if self._closing or doc.document_id not in self.documents:

@@ -33,7 +33,7 @@ def test_preview_is_lazy_cached_and_matches_print_margins(qtbot, tmp_path, monke
     dialog.show()
     qtbot.waitUntil(lambda: ready(dialog), timeout=15000)
     QCoreApplication.sendEvent(dialog.buttons, QEvent(QEvent.Type.LanguageChange))
-    assert dialog.print_button.text() == '列印'
+    assert dialog.print_button.text() == '列印(&T)'
     assert calls == [(0, True)]
     assert not (tmp_path / 'not-printed.pdf').exists()
     assert dialog.canvas.image.width() * dialog.canvas.image.height() <= 4_000_000

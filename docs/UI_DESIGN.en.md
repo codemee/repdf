@@ -354,3 +354,11 @@ The application icon uses a white folded PDF document, red PDF lettering, and a 
 The split-output icon uses two overlapping wider pages, with a downward export arrow inside the second/front page, matching the merge-output strokes. Cropped output retains the shared crop badge.
 
 Fullscreen page navigation sits at the far right of the floating toolbar, showing the original page and total count. Its leading separator shares the toolbar theme border color with a flat 1px × 24px line rather than a raised QFrame VLine. The floating sync button appears only in proofreading mode.
+
+## Context menus and access keys
+
+- Context menus live in `context_menus.py` (tabs, page cards, search results). The on-page annotation menu is `AnnotationEditor.show_context_menu`: it hit-tests with `hit()` and falls through to the page-card menu when no annotation is under the pointer. The toolbars keep `PreventContextMenu`.
+- Access keys always go through `strings.mnemonic(text, key)`. Chinese becomes `Text(&K)` (inserted before a trailing ellipsis); English places `&` on the matching word-initial letter and falls back to `Text (&K)`. The key is chosen from the English wording, so both languages share it.
+- `localize_text` strips the access key, translates the wording, then re-applies the same key, so existing actions keep their keys when the language changes. Use `strip_mnemonic` when action text is reused verbatim in a tooltip.
+- Keys must be unique within one menu or dialog; check existing keys when adding items and keep the uniqueness checks in `tests/test_context_menus.py` passing.
+- The annotation style panel (`StyleMenu`) is a popup `QWidgetAction` form. Qt does not guarantee label mnemonics inside popup windows, so none are added there.

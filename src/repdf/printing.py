@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QFormLayout,
                               QLabel, QLineEdit, QMessageBox, QProgressDialog, QVBoxLayout, QWidget)
 
 from repdf.renderer import RenderService, start_render_backend
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
+from repdf.combo_popup import popup_on_shortcut
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,7 @@ class PrintOptions(QWidget):
         for text, value in (('目前文件全部頁面', 'all'), ('目前頁面', 'current'),
                             ('指定頁次', 'range'), ('勾選頁面', 'selected')):
             self.scope.addItem(tr(text), value)
-        form.addRow(tr('列印範圍'), self.scope)
+        form.addRow(mn(tr('列印範圍'), 'R'), self.scope)
         self.scope_hint = QLabel()
         self.scope_hint.setWordWrap(True)
         self.scope_hint.setTextFormat(Qt.TextFormat.PlainText)
@@ -70,11 +71,11 @@ class PrintOptions(QWidget):
         self.range_edit.setPlaceholderText('1,3,5-8')
         self.range_edit.setMaxLength(4096)
         self.range_edit.setAccessibleName(tr('原始 PDF 頁次'))
-        form.addRow(tr('原始 PDF 頁次'), self.range_edit)
+        form.addRow(mn(tr('原始 PDF 頁次'), 'N'), self.range_edit)
         self.scaling = QComboBox()
         self.scaling.addItem(tr('符合可列印範圍'), 'fit')
         self.scaling.addItem(tr('實際大小'), 'actual')
-        form.addRow(tr('縮放'), self.scaling)
+        form.addRow(mn(tr('縮放'), 'A'), self.scaling)
         self.scaling_hint = QLabel()
         self.scaling_hint.setWordWrap(True)
         form.addRow(self.scaling_hint)
@@ -83,6 +84,7 @@ class PrintOptions(QWidget):
         self.summary.setWordWrap(True)
         self.summary.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.summary)
+        popup_on_shortcut(self.scope, self.scaling)
         self.scope.currentIndexChanged.connect(self.update_selection)
         self.range_edit.textChanged.connect(self.update_selection)
         self.scaling.currentIndexChanged.connect(self.update_scaling_hint)

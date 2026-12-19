@@ -341,6 +341,25 @@ Fullscreen remembers the single, spread or cover-plus-spread mode across restart
 - Separators divide automatic choices, downloaded models, and models not downloaded, without group headings. Downloaded models have a (downloaded) suffix. Groups and labels update after downloads or when files are missing or corrupt.
 - Additional models require download confirmation. The language changes only after a successful download; canceling or failure keeps the previous setting. Your language choice is saved and applies to both region OCR and damaged-text fallback. Review the output. See the [OCR guide](https://github.com/codemee/repdf/blob/main/docs/OCR.en.md) for details and limitations.
 
+### Right-click menus and access keys
+
+Right-click the locations below for a context menu. The underlined letter in each item is its access key: with the menu open, press that letter to run the item.
+
+| Location | Menu items |
+|---|---|
+| Document tab | Close, Close other tabs, Close tabs to the right, Include/Exclude this file, Reload, Copy file path, Show in folder |
+| Page card | Select/Deselect this page, Select only this page, Select all pages, Clear selection, Invert selection, Page range…, Move to first, Move to last |
+| Annotation on a page | Edit text, Copy annotation text, Delete annotation (view-only annotations already in the PDF: Show in annotation pane, Copy annotation text) |
+| Search results (files) | Exclude this file from results, Copy file name, Copy file path, Show in folder |
+| Search results (matches) | Copy matching paragraph |
+| Annotation text box | Copy annotation text, Select all annotation text |
+
+- While an export is running, items that change the selection or page order are disabled.
+- The Settings, Fullscreen mode, PDF export options, tab list and search options menus, and the print, password, system integration and About dialogs, also have access keys (<kbd>Alt</kbd>+letter on Windows; macOS follows system conventions for popup menus and dialogs).
+- When an access key belongs to a drop-down (such as Paper size in Print), the list opens immediately.
+- Left- or right-clicking a search result already jumps to it, so the menus do not repeat navigation.
+- In the tab list menu, the first nine files can be chosen with <kbd>1</kbd>–<kbd>9</kbd>.
+
 ## Language and theme
 
 Two three-state buttons on the right of the toolbar follow the system by default. Click to switch immediately:

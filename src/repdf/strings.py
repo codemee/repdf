@@ -571,10 +571,52 @@ ENGLISH.update({
     '混合格式或旋轉文字目前僅供檢視': 'Rich text or rotated text is read-only',
     '文字框沒有指示線': 'Text box has no callout leader',
     '不支援此文字框形式': 'Unsupported text box intent',
+    '複製檔案路徑': 'Copy file path',
+    '在資料夾中顯示': 'Show in folder',
+    '關閉其他標籤頁': 'Close other tabs',
+    '關閉右側標籤頁': 'Close tabs to the right',
+    '勾選此檔案': 'Include this file',
+    '取消勾選此檔案': 'Exclude this file',
+    '「{name}」有尚未儲存的變更。重新載入會捨棄這些變更，是否繼續？': '“{name}” has unsaved changes. Reloading discards them. Continue?',
+    '勾選此頁': 'Select this page',
+    '取消勾選此頁': 'Deselect this page',
+    '只勾選此頁': 'Select only this page',
+    '全選頁面': 'Select all pages',
+    '取消全選': 'Clear selection',
+    '反向選取': 'Invert selection',
+    '移到最前面': 'Move to first',
+    '移到最後面': 'Move to last',
+    '編輯文字': 'Edit text',
+    '在註解窗格中顯示': 'Show in annotation pane',
+    '從搜尋結果排除此檔案': 'Exclude this file from results',
+    '複製檔名': 'Copy file name',
+    '複製命中段落': 'Copy matching paragraph',
 })
 
 def tr(source: str, **values) -> str:
     return (ENGLISH.get(source, source) if LANGUAGE == "en" else source).format(**values)
+
+
+def mnemonic(text: str, key: str) -> str:
+    """Attach an access key: ``Print`` -> ``&Print``; ``列印`` -> ``列印(&P)``.
+
+    ``key`` is the Latin letter users type, chosen from the English wording so
+    both languages share it. Text that already has a mnemonic is unchanged.
+    """
+    if not text or "&" in text:
+        return text
+    if LANGUAGE == "en":
+        lowered, letter = text.lower(), key.lower()
+        index = next((i for i, c in enumerate(lowered)
+                      if c == letter and (i == 0 or lowered[i - 1].isspace() or lowered[i - 1] in "(（")), -1)
+        if index < 0:
+            index = lowered.find(letter)
+        if index >= 0:
+            return f"{text[:index]}&{text[index:]}"
+    suffix = f"(&{key.upper()})"
+    if text.endswith("…"):
+        return f"{text[:-1]}{suffix}…"
+    return f"{text}{suffix}" if LANGUAGE == "zh" else f"{text} {suffix}"
 
 
 def _pattern(template):
@@ -596,11 +638,27 @@ for _zh, _en in ENGLISH.items():
         _LITERAL_TRANSLATIONS[_en] = (_zh, _en)
 
 
+_MNEMONIC_SUFFIX = re.compile(r"\s?\(&([A-Za-z0-9])\)")
+_MNEMONIC_PREFIX = re.compile(r"(?<!&)&([A-Za-z0-9])")
+
+
+def strip_mnemonic(text: str) -> str:
+    """Remove an access key for places that show the text verbatim (tooltips)."""
+    text = _MNEMONIC_SUFFIX.sub("", text)
+    return _MNEMONIC_PREFIX.sub(r"\1", text).replace("&&", "&")
+
+
 def localize_text(text: str) -> str:
     """Retranslate existing text without changing filenames or user-provided values."""
     if not text:
         return text
-    return _localize_cached(LANGUAGE, text)
+    key = _MNEMONIC_SUFFIX.search(text) or _MNEMONIC_PREFIX.search(text)
+    if key is None:
+        return _localize_cached(LANGUAGE, text)
+    # Translate the wording alone, then attach the same access key again.
+    plain = text[:key.start()] + (key.group(1) if key.re is _MNEMONIC_PREFIX else "") + text[key.end():]
+    translated = _localize_cached(LANGUAGE, plain)
+    return text if translated == plain else mnemonic(translated, key.group(1))
 
 
 @lru_cache(maxsize=8192)

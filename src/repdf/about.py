@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLay
     QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from repdf import __version__
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 def license_documents(package_dir=None, distribution=None):
@@ -146,9 +146,9 @@ class AboutDialog(QDialog):
 
     def retranslate(self):
         self.setWindowTitle(tr('關於 RePDF'))
-        self.tabs.setTabText(0, tr('關於'))
-        self.tabs.setTabText(1, tr('完整授權'))
-        self.tabs.setTabText(2, tr('第三方授權'))
+        self.tabs.setTabText(0, mn(tr('關於'), 'A'))
+        self.tabs.setTabText(1, mn(tr('完整授權'), 'F'))
+        self.tabs.setTabText(2, mn(tr('第三方授權'), 'T'))
         self.summary.setText(tr('本程式採用 GNU GPL 第 3 版（GPL-3.0-only），允許使用、修改與商用；散布時須遵守授權條款並提供對應原始碼。\n\n本程式不提供任何擔保。第三方程式庫與 OCR 模型維持各自的授權。'))
-        self.source_button.setText(tr('查看原始碼'))
-        self.buttons.button(QDialogButtonBox.StandardButton.Close).setText(tr('關閉'))
+        self.source_button.setText(mn(tr('查看原始碼'), 'V'))
+        self.buttons.button(QDialogButtonBox.StandardButton.Close).setText(mn(tr('關閉'), 'C'))

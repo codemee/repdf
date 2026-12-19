@@ -41,7 +41,7 @@ def test_about_action_reuses_dialog_and_retranslates(qtbot):
     window.language_controller.set_mode('en')
     assert window.about_action.text() == 'About RePDF'
     assert dialog.windowTitle() == 'About RePDF'
-    assert dialog.tabs.tabText(2) == 'Third-party licenses'
+    assert dialog.tabs.tabText(2) == '&Third-party licenses'
     assert 'without any warranty' in dialog.summary.text()
     dialog.close()
 

@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QMessageBox
 
 from repdf import desktop_integration as integration
 from repdf.icons import toolbar_icon
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 def windows_registration_status(read_value=None):
@@ -97,14 +97,14 @@ class DesktopPreferenceActions(QObject):
             default = pdf_default_status()
         except (OSError, AttributeError):
             default = None
-        self.registration.setText(tr('PDF 開啟功能：{state}', state=tr(
-            '已註冊' if registered is True else '尚未註冊' if registered is False else '無法判定')))
+        self.registration.setText(mn(tr('PDF 開啟功能：{state}', state=tr(
+            '已註冊' if registered is True else '尚未註冊' if registered is False else '無法判定')), 'O'))
         self.registration.setChecked(registered is True)
         self.registration.setEnabled(sys.platform == 'win32' and registered is not None)
         self.registration.setToolTip(tr('已註冊' if registered else '尚未註冊') if registered is not None
                                      else tr('PDF 開啟整合由系統管理'))
-        self.default.setText(tr('預設 PDF 應用程式：{state}', state=tr(
-            '已設定' if default is True else '未設定' if default is False else '無法判定')))
+        self.default.setText(mn(tr('預設 PDF 應用程式：{state}', state=tr(
+            '已設定' if default is True else '未設定' if default is False else '無法判定')), 'D'))
         self.default.setChecked(default is True)
         self.default.setEnabled(sys.platform in ('win32', 'darwin'))
         self.default.setToolTip(tr('勾選代表目前由 RePDF 預設開啟 PDF；點擊開啟系統設定'))

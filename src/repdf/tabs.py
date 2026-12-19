@@ -5,7 +5,7 @@ import re
 from PySide6.QtCore import QEvent, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import QMenu, QTabWidget, QToolButton
 
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 from repdf.icons import toolbar_icon
 
 
@@ -109,15 +109,16 @@ class DocumentTabs(QTabWidget):
             document = self.widget(index)
             path = document.source_path
             label = path.name + (' *' if document.modified else '')
-            action = self.tab_list_menu.addAction(label.replace('&', '&&'))
+            label = label.replace('&', '&&')
+            action = self.tab_list_menu.addAction(f'&{index + 1}  {label}' if index < 9 else label)
             action.setToolTip(str(path))
             action.setData(document.document_id)
             action.setCheckable(True)
             action.setChecked(document is self.currentWidget())
             action.triggered.connect(lambda _checked, doc=document: self._select_document(doc))
         self.tab_list_menu.addSeparator()
-        for text, descending in (('依檔名升冪排序', False), ('依檔名降冪排序', True)):
-            action = self.tab_list_menu.addAction(tr(text))
+        for text, key, descending in (('依檔名升冪排序', 'A', False), ('依檔名降冪排序', 'D', True)):
+            action = self.tab_list_menu.addAction(mn(tr(text), key))
             action.setEnabled(self.count() > 1 and self.isMovable())
             action.triggered.connect(lambda _checked=False, descending=descending: self.sort_tabs(descending))
 

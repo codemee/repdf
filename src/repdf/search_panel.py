@@ -10,13 +10,15 @@ from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixma
 from PySide6.QtWidgets import (
     QAbstractItemView, QColorDialog, QComboBox, QGroupBox, QHeaderView, QHBoxLayout, QLabel, QLayout, QLineEdit,
     QTreeWidget, QTreeWidgetItem, QMenu, QSplitter, QStyle, QStyledItemDelegate, QStyleOptionViewItem,
-    QToolButton, QVBoxLayout, QWidget,
+    QApplication, QToolButton, QVBoxLayout, QWidget,
 )
 
 from repdf.icons import toolbar_icon
 from repdf.renderer import RenderService, start_render_backend
 from repdf.search import compile_query
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
+from repdf.annotation_text import platform_text
+from repdf.context_menus import add_path_actions
 from repdf.floating_panel import FloatingPanel
 from repdf.panel_text import PanelTextSize
 
@@ -80,6 +82,8 @@ class ParagraphDelegate(ResultRowDelegate):
 
 class SearchPanel(QWidget):
     highlight_color_changed = Signal(str)
+    # Access keys of the five scope choices in the compact options menu.
+    SCOPE_KEYS = 'CKAFS'
 
     def _button(self, kind, label):
         button = QToolButton()
@@ -155,24 +159,24 @@ class SearchPanel(QWidget):
         self.compact_options.setStyleSheet('QToolButton::menu-indicator { image: none; }')
         self.compact_options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu = QMenu(self.compact_options)
-        self.scope_menu = menu.addMenu(tr('搜尋範圍'))
+        self.scope_menu = menu.addMenu(mn(tr('搜尋範圍'), 'S'))
         scope_group = QActionGroup(menu)
         self.scope_actions = []
         for i in range(self.scope.count()):
-            action = self.scope_menu.addAction(self.scope.itemText(i))
+            action = self.scope_menu.addAction(mn(self.scope.itemText(i), self.SCOPE_KEYS[i]))
             action.setCheckable(True)
             action.setChecked(i == self.scope.currentIndex())
             scope_group.addAction(action)
             action.triggered.connect(lambda _checked=False, index=i: self.scope.setCurrentIndex(index))
             self.scope_actions.append(action)
         self.scope.currentIndexChanged.connect(lambda index: self.scope_actions[index].setChecked(True))
-        for button in (self.regular_expression, self.case_sensitive, self.whole_word):
-            action = QAction(button.text(), menu)
+        for button, key in zip((self.regular_expression, self.case_sensitive, self.whole_word), 'RMW'):
+            action = QAction(mn(button.text(), key), menu)
             action.setCheckable(True)
             action.toggled.connect(button.setChecked)
             button.toggled.connect(action.setChecked)
             menu.addAction(action)
-        self.highlight_color_action = menu.addAction(tr('命中標示顏色'))
+        self.highlight_color_action = menu.addAction(mn(tr('命中標示顏色'), 'H'))
         self.highlight_color_action.triggered.connect(self.choose_highlight_color)
         self.compact_options.setMenu(menu)
         self.compact_options.hide()
@@ -276,9 +280,9 @@ class SearchPanel(QWidget):
         index = self.scope.currentIndex()
         for i, label in enumerate(('目前標籤', '勾選的標籤', '所有標籤', '目前標籤所在的資料夾', '目前標籤所在及子資料夾')):
             self.scope.setItemText(i, tr(label))
-            self.scope_actions[i].setText(tr(label))
-        self.scope_menu.setTitle(tr('搜尋範圍'))
-        self.highlight_color_action.setText(tr('命中標示顏色'))
+            self.scope_actions[i].setText(mn(tr(label), self.SCOPE_KEYS[i]))
+        self.scope_menu.setTitle(mn(tr('搜尋範圍'), 'S'))
+        self.highlight_color_action.setText(mn(tr('命中標示顏色'), 'H'))
         self.scope.setCurrentIndex(index)
         self.query.setPlaceholderText(tr('輸入文字或規則表達式'))
         self.files.setHeaderLabels([tr('檔名'), tr('筆數')])
@@ -352,6 +356,10 @@ class SearchController(QObject):
         p.paragraphs.currentItemChanged.connect(self._activate_item)
         p.paragraphs.itemClicked.connect(self._activate_item)
         p.paragraphs.itemActivated.connect(self._activate_item)
+        for table, handler in ((p.files, self._file_menu), (p.paragraphs, self._paragraph_menu)):
+            table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            table.customContextMenuRequested.connect(
+                lambda position, table=table, handler=handler: self._result_menu(table, handler, position))
 
     def _set_highlight_color(self, color):
         self.highlight_color = color
@@ -719,6 +727,57 @@ class SearchController(QObject):
             if self._summarize_after_rows:
                 self._summarize_after_rows = False
                 self._summary()
+
+    def _result_menu(self, table, handler, position):
+        item = table.itemAt(position)
+        if item is None:
+            return
+        table.setCurrentItem(item)
+        menu = QMenu(table)
+        handler(menu, item)
+        menu.exec(table.viewport().mapToGlobal(position))
+
+    def _file_menu(self, menu, item):
+        target = self.targets.get(item.data(0, Qt.ItemDataRole.UserRole))
+        if target is None:
+            return
+        document_id = item.data(0, Qt.ItemDataRole.UserRole)
+        menu.addAction(mn(tr('從搜尋結果排除此檔案'), 'E'), lambda: self._exclude_file(document_id))
+        menu.addSeparator()
+        menu.addAction(mn(tr('複製檔名'), 'N'), lambda: QApplication.clipboard().setText(target.source_path.name))
+        add_path_actions(menu, target.source_path)
+
+    def _exclude_file(self, document_id):
+        """Drop one file from the current results; late results for it are ignored."""
+        if document_id not in self.targets:
+            return
+        if self.selected is not None and self.selected[0] == document_id:
+            self.selected = None
+            self.clear_highlights()
+        self.targets.pop(document_id)
+        self.results.pop(document_id, None)
+        self.page_orders.pop(document_id, None)
+        self.failures.pop(document_id, None)
+        self.pending.discard(document_id)
+        self.order = [key for key in self.order if key != document_id]
+        self.zero_width = {key: value for key, value in self.zero_width.items() if key[0] != document_id}
+        if self.pending_activation is not None and self.pending_activation[1] == document_id:
+            self.pending_activation = None
+        self._paragraph_document = None
+        self._paragraph_invalidated = True
+        self._refresh_files()
+        if not self.pending:
+            self.panel.stop_button.setEnabled(False)
+            self._summary()
+
+    def _paragraph_menu(self, menu, item):
+        key = tuple(item.data(0, Qt.ItemDataRole.UserRole))
+        document_id, page, paragraph_id, _match = key
+        result = next((r for r in self.results.get(document_id, {}).get(page, [])
+                       if r['paragraph_id'] == paragraph_id), None)
+        copy = menu.addAction(mn(tr('複製命中段落'), 'C'),
+                              lambda: QApplication.clipboard().setText(platform_text(result['text'])))
+        copy.setEnabled(result is not None)
 
     def _open_document(self, path):
         return next((doc for doc in self.owner.documents.values() if doc.source_path == path), None)

@@ -58,7 +58,7 @@ from repdf.annotation_graphics import (
     selection_top_center,
 )
 from repdf.icons import toolbar_icon
-from repdf.strings import tr, localize_text
+from repdf.strings import tr, localize_text, mnemonic as mn
 
 DEFAULT_MARK = {"kind": "underline", "color": "#ff0000", "width": 1.0}
 DEFAULT_CALLOUT = {
@@ -1092,6 +1092,8 @@ class AnnotationEditor(QObject):
                 return True
             return False
         kind = event.type()
+        if kind == QEvent.Type.ContextMenu:
+            return self.show_context_menu(label, event)
         if kind not in (
             QEvent.Type.MouseButtonPress,
             QEvent.Type.MouseButtonRelease,
@@ -1277,6 +1279,66 @@ class AnnotationEditor(QObject):
             self.repaint()
             return True
         return False
+
+    def annotation_text(self, doc, model):
+        return model.get("text", "") or next(
+            (a.get("contents", "") for a in doc.annotations or []
+             if a.get("annotation_id") == model["id"]),
+            "",
+        )
+
+    def show_context_menu(self, label, event):
+        """Edit, copy or delete the annotation under the pointer, if any."""
+        doc = label.annotation_document
+        model, _ = self.hit(label, QPointF(event.pos()))
+        if not model:
+            return self.show_readonly_menu(label, event)
+        self.finish_text(True)
+        self.click_timer.stop()
+        self.pending_click = None
+        self.drag = None
+        self.select(doc, model["id"])
+        text = self.annotation_text(doc, model)
+        menu = QMenu(label)
+        edit = menu.addAction(mn(tr("編輯文字"), "E"))
+        edit.setEnabled(model["kind"] in TEXT_TOOLS)
+        copy = menu.addAction(mn(tr("複製註解文字"), "C"))
+        copy.setEnabled(bool(text.strip()))
+        menu.addSeparator()
+        delete = menu.addAction(mn(tr("刪除註解"), "D"))
+        chosen = menu.exec(event.globalPos())
+        if chosen is None or self.owner._closing or doc.annotation_store.items.get(model["id"]) is None:
+            return True
+        if chosen is edit:
+            if model["kind"] == "note":
+                self.edit_note(label, deepcopy(model))
+            else:
+                self.begin_text(label, deepcopy(model))
+        elif chosen is copy:
+            copy_annotation_text(text)
+            self.owner.statusBar().showMessage(tr("已複製 {p0} 個字元到剪貼簿", p0=len(text)))
+        elif chosen is delete:
+            doc.annotation_store.change({model["id"]: None}, tr("刪除註解"))
+        return True
+
+    def show_readonly_menu(self, label, event):
+        """View-only PDF annotations: copy their text or reveal them in the list."""
+        link = label._link_at(QPointF(event.pos()))
+        destination = link["destination"] if link else None
+        if not destination or "annotation_index" not in destination:
+            return False
+        text = destination.get("contents", "") or ""
+        menu = QMenu(label)
+        show = menu.addAction(mn(tr("在註解窗格中顯示"), "S"))
+        copy = menu.addAction(mn(tr("複製註解文字"), "C"))
+        copy.setEnabled(bool(text.strip()))
+        chosen = menu.exec(event.globalPos())
+        if chosen is show:
+            self.owner.navigation.activate(label.annotation_document, destination)
+        elif chosen is copy:
+            copy_annotation_text(text)
+            self.owner.statusBar().showMessage(tr("已複製 {p0} 個字元到剪貼簿", p0=len(text)))
+        return True
 
     def update_drawing(self, label, origin, point):
         doc, page = label.annotation_document, label.annotation_page

@@ -4,7 +4,7 @@ from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QImage, QKeySequence, QPixmap
 from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLineEdit, QToolButton, QWidget
 
-from repdf.strings import tr
+from repdf.strings import tr, strip_mnemonic
 from repdf.widgets import PagePreviewLabel, ParityCheckBox
 from repdf.core import parity_state, SelectionState
 from repdf.floating_tools import FloatingAnnotationTools
@@ -74,7 +74,7 @@ class FullscreenPreview(QWidget):
         action = {'single': self.owner.single_action, 'spread': self.owner.spread_action,
                   'cover': self.owner.cover_action}[mode]
         action.setChecked(True)
-        self.owner.fullscreen_action.setToolTip(tr('全螢幕模式：{mode}', mode=action.text()))
+        self.owner.fullscreen_action.setToolTip(tr('全螢幕模式：{mode}', mode=strip_mnemonic(action.text())))
         self.owner._refresh_toolbar_icons()
         self.show_page(page)
 

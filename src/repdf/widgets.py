@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from html import escape
 
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 from PySide6.QtCore import QEasingCurve, QMimeData, QPoint, QPropertyAnimation, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QImage, QMouseEvent, QPainter, QPainterPath, QPixmap
@@ -45,8 +45,11 @@ class PdfPasswordDialog(QDialog):
         self.password_edit = QLineEdit()
         self.password_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_edit.setAccessibleName(tr('PDF 密碼'))
+        password_label = QLabel(mn(tr('PDF 密碼'), 'P'))
+        password_label.setBuddy(self.password_edit)
+        layout.addWidget(password_label)
         layout.addWidget(self.password_edit)
-        self.show_password = QCheckBox(tr('顯示密碼'))
+        self.show_password = QCheckBox(mn(tr('顯示密碼'), 'S'))
         self.show_password.toggled.connect(lambda visible: self.password_edit.setEchoMode(
             QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password))
         layout.addWidget(self.show_password)
@@ -482,6 +485,7 @@ class PageCard(QFrame):
     focused = Signal(int)
     selection_changed = Signal(int, bool)
     reorder_requested = Signal(int, int)
+    context_requested = Signal(int, QPoint)
     text_selected = Signal(int, QPoint, QPoint)
     selection_preview = Signal(int, QPoint, QPoint)
     DRAG_MIME_TYPE = "application/x-repdf-page"
@@ -610,6 +614,11 @@ class PageCard(QFrame):
             return
         self.reorder_requested.emit(source.page_index, self.page_index)
         event.acceptProposedAction()
+
+    def contextMenuEvent(self, event) -> None:
+        self.focused.emit(self.page_index)
+        self.context_requested.emit(self.page_index, event.globalPos())
+        event.accept()
 
     def set_selected(self, selected: bool) -> None:
         self.checkbox.blockSignals(True)

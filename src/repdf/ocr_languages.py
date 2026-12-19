@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QMenu,
                               QProgressBar, QVBoxLayout)
 
 from repdf.ocr_models import PROFILES, installed_profiles, model_available, model_path
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 class OcrModelDialog(QDialog):
@@ -40,7 +40,7 @@ class OcrModelDialog(QDialog):
         self.progress.setRange(0, 100)
         layout.addWidget(self.progress)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
-        self.download_button = buttons.addButton(tr('下載並使用'), QDialogButtonBox.ButtonRole.ActionRole)
+        self.download_button = buttons.addButton(mn(tr('下載並使用'), 'D'), QDialogButtonBox.ButtonRole.ActionRole)
         self.download_button.clicked.connect(self.start)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)

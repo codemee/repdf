@@ -67,7 +67,7 @@ def test_native_scroll_arrows_and_document_dropdown(qtbot):
     tabs.tabBar().moveTab(2, 0)
     tabs.populate_tab_list()
     actions = tabs.tab_list_menu.actions()
-    assert actions[0].text() == 'Full document name 2.pdf *'
+    assert actions[0].text() == '&1  Full document name 2.pdf *'
     assert actions[0].toolTip() == str(documents[2].source_path)
     actions[0].trigger()
     assert tabs.currentWidget() is documents[2]
@@ -104,7 +104,7 @@ def test_filename_sort_is_natural_stable_and_preserves_documents(qtbot):
     actions = tabs.tab_list_menu.actions()
     assert actions[-3].isSeparator()
     assert all(action.isEnabled() for action in actions[-2:])
-    assert actions[-2].text() == '依檔名升冪排序'
+    assert actions[-2].text() == '依檔名升冪排序(&A)'
     changes = []
     tabs.currentChanged.connect(changes.append)
     actions[-2].trigger()
@@ -117,7 +117,7 @@ def test_filename_sort_is_natural_stable_and_preserves_documents(qtbot):
         assert tabs.tabBar().tabButton(index, QTabBar.ButtonPosition.RightSide) is doc.close_button
         assert doc.checkbox.isChecked() == (doc is documents[1])
     tabs.populate_tab_list()
-    assert tabs.tab_list_menu.actions()[0].text() == 'ch1.pdf *'
+    assert tabs.tab_list_menu.actions()[0].text() == '&1  ch1.pdf *'
     tabs.tab_list_menu.actions()[-1].trigger()
     # Equal natural keys retain their relative order, even in descending mode.
     assert [tabs.widget(i) for i in range(tabs.count())] == [documents[i] for i in (0, 1, 3, 4, 2)]

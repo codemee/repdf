@@ -3,7 +3,7 @@
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QLineEdit, QVBoxLayout
 
 from repdf.printing import parse_page_range
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 class PageRangeDialog(QDialog):
@@ -17,6 +17,9 @@ class PageRangeDialog(QDialog):
         hint.setWordWrap(True)
         layout.addWidget(hint)
         self.range_edit = QLineEdit(self)
+        range_label = QLabel(mn(tr('指定頁碼'), 'R'))
+        range_label.setBuddy(self.range_edit)
+        layout.addWidget(range_label)
         self.range_edit.setPlaceholderText('1,3,5-8')
         self.range_edit.setAccessibleName(tr('指定頁碼'))
         layout.addWidget(self.range_edit)

@@ -4,7 +4,7 @@ import os
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QMenu, QPlainTextEdit
 
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 def platform_text(text):
@@ -29,7 +29,7 @@ class AnnotationTextEdit(QPlainTextEdit):
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
-        action = menu.addAction(tr('複製註解文字'), self.copy)
+        action = menu.addAction(mn(tr('複製註解文字'), 'C'), self.copy)
         action.setEnabled(self.textCursor().hasSelection())
-        menu.addAction(tr('全選註解文字'), self.selectAll)
+        menu.addAction(mn(tr('全選註解文字'), 'A'), self.selectAll)
         menu.exec(event.globalPos())

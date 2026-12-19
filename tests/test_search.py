@@ -791,7 +791,7 @@ def test_highlight_color_updates_pixels_fullscreen_and_persists(qtbot, tmp_path,
     panel.highlight_color_action.trigger()
     assert panel.highlight_color == '#6699ff'  # Cancel leaves the choice unchanged.
     window.language_controller.set_mode('en')
-    assert panel.highlight_color_action.text() == 'Match highlight color'
+    assert panel.highlight_color_action.text() == 'Match &highlight color'
     assert panel.highlight_color_button.toolTip() == 'Match highlight color'
     window.close()
 

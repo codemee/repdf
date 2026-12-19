@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from repdf.icons import toolbar_icon
 from repdf.printing import ordered_print_pages, print_rect
 from repdf.renderer import RenderService, start_render_backend
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
+from repdf.combo_popup import popup_on_shortcut
 
 
 class PaperPreview(QWidget):
@@ -122,22 +123,22 @@ class PrintPreviewDialog(QDialog):
         else:
             self.printer_select.addItem(tr('沒有可用的印表機'), None)
             self.printer_select.setEnabled(False)
-        self.device_form.addRow(tr('印表機'), self.printer_select)
+        self.device_form.addRow(mn(tr('印表機'), 'P'), self.printer_select)
         self.paper_select = QComboBox()
-        self.device_form.addRow(tr('紙張'), self.paper_select)
+        self.device_form.addRow(mn(tr('紙張'), 'S'), self.paper_select)
         self.orientation = QComboBox()
         self.orientation.addItem(tr('直向'), QPageLayout.Orientation.Portrait)
         self.orientation.addItem(tr('橫向'), QPageLayout.Orientation.Landscape)
-        self.device_form.addRow(tr('方向'), self.orientation)
+        self.device_form.addRow(mn(tr('方向'), 'I'), self.orientation)
         self.copies = QSpinBox()
         self.copies.setRange(1, 999)
-        self.device_form.addRow(tr('份數'), self.copies)
-        self.collate = QCheckBox(tr('逐份列印'))
+        self.device_form.addRow(mn(tr('份數'), 'C'), self.copies)
+        self.collate = QCheckBox(mn(tr('逐份列印'), 'L'))
         self.device_form.addRow(self.collate)
         self.duplex = QComboBox()
-        self.device_form.addRow(tr('雙面列印'), self.duplex)
+        self.device_form.addRow(mn(tr('雙面列印'), 'D'), self.duplex)
         self.color = QComboBox()
-        self.device_form.addRow(tr('色彩'), self.color)
+        self.device_form.addRow(mn(tr('色彩'), 'O'), self.color)
         panel_layout.addLayout(self.device_form)
         if options is not None:
             panel_layout.addWidget(options)
@@ -146,7 +147,7 @@ class PrintPreviewDialog(QDialog):
             self.scaling = QComboBox()
             self.scaling.addItem(tr('符合可列印範圍'), 'fit')
             self.scaling.addItem(tr('實際大小'), 'actual')
-            self.device_form.addRow(tr('縮放'), self.scaling)
+            self.device_form.addRow(mn(tr('縮放'), 'A'), self.scaling)
         self.scaling.setCurrentIndex(self.scaling.findData(scaling))
         panel_layout.addStretch()
         self.panel_scroll = QScrollArea()
@@ -206,9 +207,9 @@ class PrintPreviewDialog(QDialog):
         self.splitter.setSizes([300, 720])
         layout.addWidget(self.splitter, 1)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
-        self.print_button = self.buttons.addButton(tr('列印'), QDialogButtonBox.ButtonRole.AcceptRole)
+        self.print_button = self.buttons.addButton(mn(tr('列印'), 'T'), QDialogButtonBox.ButtonRole.AcceptRole)
         self.print_button.setEnabled(False)
-        self.printer_button = QPushButton(tr('進階設定'))
+        self.printer_button = QPushButton(mn(tr('進階設定'), 'V'))
         self.printer_button.setToolTip(tr('開啟系統印表機設定；返回後按「列印」才送印。'))
         self.printer_button.clicked.connect(self.configure_printer)
         self.buttons.accepted.connect(self.accept)
@@ -220,6 +221,8 @@ class PrintPreviewDialog(QDialog):
         layout.addLayout(bottom)
         self.zoom.currentIndexChanged.connect(lambda: self.canvas.set_zoom(self.zoom.currentData()))
         self.scaling.currentIndexChanged.connect(self.change_scaling)
+        popup_on_shortcut(self.printer_select, self.paper_select, self.orientation,
+                          self.duplex, self.color, self.scaling)
         self.printer_select.currentIndexChanged.connect(self.change_printer)
         self.paper_select.currentIndexChanged.connect(self.change_paper)
         self.orientation.currentIndexChanged.connect(self.change_orientation)

@@ -5,6 +5,7 @@ from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QRectF, Qt, QTime
 from PySide6.QtGui import QColor, QDrag, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QSplitter, QApplication, QTabBar, QWidget, QRubberBand, QFrame, QVBoxLayout
 
+from repdf.context_menus import show_tab_menu
 from repdf.tabs import DocumentTabs
 
 TAB_MIME = 'application/x-repdf-document-tab'
@@ -18,6 +19,8 @@ class PaneTabs(DocumentTabs):
         self.setAcceptDrops(True)
         self.tabBar().setAcceptDrops(True)
         self.tabBar().installEventFilter(workspace)
+        self.tabBar().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tabBar().customContextMenuRequested.connect(lambda position: show_tab_menu(self, position))
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasFormat(TAB_MIME):

@@ -3,7 +3,7 @@ from PySide6.QtCore import QEvent, QObject, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QBoxLayout, QDialogButtonBox, QLabel, QMessageBox
 
-from repdf.strings import tr
+from repdf.strings import tr, mnemonic as mn
 
 
 def _icon(kind, color):
@@ -166,8 +166,9 @@ def unsaved_changes_message(parent, filename):
     message.setStandardButtons(buttons.Save | buttons.Discard | buttons.Cancel)
     message.setDefaultButton(buttons.Save)
     message.setEscapeButton(buttons.Cancel)
-    for standard, label in ((buttons.Cancel, '取消'), (buttons.Discard, '不儲存'), (buttons.Save, '儲存')):
-        message.button(standard).setText(tr(label))
+    for standard, label, key in ((buttons.Cancel, '取消', 'C'), (buttons.Discard, '不儲存', 'D'),
+                                 (buttons.Save, '儲存', 'S')):
+        message.button(standard).setText(mn(tr(label), key))
     return style_message(message)
 
 
