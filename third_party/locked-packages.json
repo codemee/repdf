@@ -1,6 +1,6 @@
 {
   "reviewed_on": "2026-11-09",
-  "lock_sha256": "ef374ef04b1659056de3488b7feb531b9cbbe9d725653efd94c363d9c10db44d",
+  "lock_sha256": "d65e1f08820c3a469182240b9c144c633240320f19c281de910a00bbe811e6bf",
   "packages": [
     {
       "name": "altgraph",

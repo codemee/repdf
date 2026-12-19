@@ -7,7 +7,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
-from repdf.strings import mnemonic as mn, tr
+from repdf.strings import localize_text, mnemonic as mn, tr
 
 
 def reveal_in_file_manager(path):
@@ -34,6 +34,20 @@ def add_path_actions(menu, path):
     menu.addAction(mn(tr('複製檔案路徑'), 'P'), lambda: copy_path(path))
     reveal = menu.addAction(mn(tr('在資料夾中顯示'), 'F'), lambda: reveal_in_file_manager(path))
     reveal.setEnabled(Path(path).exists())
+
+
+def add_history_actions(menu, doc, *, enabled=True):
+    """Undo/Redo for the document's annotation history, naming each operation.
+
+    The history belongs to the whole document, not to the annotation under the
+    pointer, so each item shows the operation it will undo or redo.
+    """
+    history = doc.annotation_store.undo
+    for can, text, label, plain, key, run in (
+            (history.canUndo(), history.undoText(), '復原「{name}」', '復原', 'U', history.undo),
+            (history.canRedo(), history.redoText(), '重做「{name}」', '重做', 'R', history.redo)):
+        title = tr(label, name=localize_text(text)) if can and text else tr(plain)
+        menu.addAction(mn(title, key), run).setEnabled(enabled and can)
 
 
 def show_tab_menu(pane, position):
@@ -111,9 +125,11 @@ def show_page_menu(doc, page_index, global_position):
         idle and bool(doc.selected_pages))
     menu.addAction(mn(tr('反向選取'), 'I'), lambda: doc.set_selected_pages(everything - doc.selected_pages)).setEnabled(idle)
     from repdf.page_selection import choose_page_range
-    menu.addAction(mn(tr('指定頁碼…'), 'R'), lambda: choose_page_range(doc, doc.window())).setEnabled(idle)
+    menu.addAction(mn(tr('指定頁碼…'), 'P'), lambda: choose_page_range(doc, doc.window())).setEnabled(idle)
     menu.addSeparator()
     position = order.index(page_index) if page_index in order else 0
     menu.addAction(mn(tr('移到最前面'), 'F'), lambda: move(order[0])).setEnabled(movable and position > 0)
     menu.addAction(mn(tr('移到最後面'), 'L'), lambda: move(order[-1])).setEnabled(movable and position < len(order) - 1)
+    menu.addSeparator()
+    add_history_actions(menu, doc, enabled=idle)
     menu.exec(global_position)

@@ -357,7 +357,7 @@ Fullscreen page navigation sits at the far right of the floating toolbar, showin
 
 ## Context menus and access keys
 
-- Context menus live in `context_menus.py` (tabs, page cards, search results). The on-page annotation menu is `AnnotationEditor.show_context_menu`: it hit-tests with `hit()` and falls through to the page-card menu when no annotation is under the pointer. The toolbars keep `PreventContextMenu`.
+- Context menus live in `context_menus.py` (tabs, page cards, search results). The on-page annotation menu is `AnnotationEditor.show_context_menu`: it hit-tests with `hit()` and falls through to the page-card menu when no annotation is under the pointer. The toolbars keep `PreventContextMenu`. Undo/Redo come from `add_history_actions()` in the page-card, editable-annotation and view-only-annotation menus, with the `QUndoStack` operation name in the text. Bring to front/Send to back is not offered: existing annotations are updated in place in their original PDF order on save, so a reorder would not persist.
 - Access keys always go through `strings.mnemonic(text, key)`. Chinese becomes `Text(&K)` (inserted before a trailing ellipsis); English places `&` on the matching word-initial letter and falls back to `Text (&K)`. The key is chosen from the English wording, so both languages share it.
 - `localize_text` strips the access key, translates the wording, then re-applies the same key, so existing actions keep their keys when the language changes. Use `strip_mnemonic` when action text is reused verbatim in a tooltip.
 - Keys must be unique within one menu or dialog; check existing keys when adding items and keep the uniqueness checks in `tests/test_context_menus.py` passing.

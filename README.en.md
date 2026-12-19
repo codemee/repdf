@@ -348,12 +348,13 @@ Right-click the locations below for a context menu. The underlined letter in eac
 | Location | Menu items |
 |---|---|
 | Document tab | Close, Close other tabs, Close tabs to the right, Include/Exclude this file, Reload, Copy file path, Show in folder |
-| Page card | Select/Deselect this page, Select only this page, Select all pages, Clear selection, Invert selection, Page range…, Move to first, Move to last |
-| Annotation on a page | Edit text, Copy annotation text, Delete annotation (view-only annotations already in the PDF: Show in annotation pane, Copy annotation text) |
+| Page card | Select/Deselect this page, Select only this page, Select all pages, Clear selection, Invert selection, Page range…, Move to first, Move to last, Undo/Redo |
+| Annotation on a page | Edit text, Copy annotation text, Delete annotation, Undo/Redo (view-only annotations already in the PDF: Show in annotation pane, Copy annotation text, Undo/Redo) |
 | Search results (files) | Exclude this file from results, Copy file name, Copy file path, Show in folder |
 | Search results (matches) | Copy matching paragraph |
 | Annotation text box | Copy annotation text, Select all annotation text |
 
+- Undo/Redo act on the whole document's annotation history (like <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Ctrl</kbd>+<kbd>Y</kbd>), not only the annotation under the pointer; each item names the operation, for example Undo “Delete annotation”.
 - While an export is running, items that change the selection or page order are disabled.
 - The Settings, Fullscreen mode, PDF export options, tab list and search options menus, and the print, password, system integration and About dialogs, also have access keys (<kbd>Alt</kbd>+letter on Windows; macOS follows system conventions for popup menus and dialogs).
 - When an access key belongs to a drop-down (such as Paper size in Print), the list opens immediately.

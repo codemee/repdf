@@ -313,7 +313,7 @@ def test_close_with_unsaved_annotations_can_cancel_discard_and_save(
 
     def cancel_message(message):
         assert message.testOption(QMessageBox.Option.DontUseNativeDialog)
-        assert message.button(QMessageBox.StandardButton.Discard).text() == "不儲存"
+        assert message.button(QMessageBox.StandardButton.Discard).text() == "不儲存(&D)"
         assert message.icon() == QMessageBox.Icon.NoIcon
         assert not message.iconPixmap().isNull()
         assert message.defaultButton() == message.button(

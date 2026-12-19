@@ -24,7 +24,7 @@ def test_unsaved_message_action_order_and_choices(qtbot, monkeypatch, choice, la
     buttons = [message.button(button) for button in (QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Discard, QMessageBox.StandardButton.Save)]
     assert buttons[0].x() < buttons[1].x() < buttons[2].x()
     assert message.text() == ('有尚未儲存的變更' if language == 'zh' else 'You have unsaved changes')
-    assert [button.text() for button in buttons] == (['取消', '不儲存', '儲存'] if language == 'zh' else ['Cancel', 'Don’t Save', 'Save'])
+    assert [button.text() for button in buttons] == (['取消(&C)', '不儲存(&D)', '儲存(&S)'] if language == 'zh' else ['&Cancel', '&Don’t Save', '&Save'])
     assert 'example.pdf' in message.informativeText()
     assert ('捨棄' if language == 'zh' else 'discard') in message.informativeText()
     assert message.defaultButton() is buttons[2]

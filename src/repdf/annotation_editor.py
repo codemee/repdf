@@ -59,6 +59,7 @@ from repdf.annotation_graphics import (
 )
 from repdf.icons import toolbar_icon
 from repdf.strings import tr, localize_text, mnemonic as mn
+from repdf.context_menus import add_history_actions
 
 DEFAULT_MARK = {"kind": "underline", "color": "#ff0000", "width": 1.0}
 DEFAULT_CALLOUT = {
@@ -1306,6 +1307,8 @@ class AnnotationEditor(QObject):
         copy.setEnabled(bool(text.strip()))
         menu.addSeparator()
         delete = menu.addAction(mn(tr("刪除註解"), "D"))
+        menu.addSeparator()
+        add_history_actions(menu, doc)
         chosen = menu.exec(event.globalPos())
         if chosen is None or self.owner._closing or doc.annotation_store.items.get(model["id"]) is None:
             return True
@@ -1332,6 +1335,8 @@ class AnnotationEditor(QObject):
         show = menu.addAction(mn(tr("在註解窗格中顯示"), "S"))
         copy = menu.addAction(mn(tr("複製註解文字"), "C"))
         copy.setEnabled(bool(text.strip()))
+        menu.addSeparator()
+        add_history_actions(menu, label.annotation_document)
         chosen = menu.exec(event.globalPos())
         if chosen is show:
             self.owner.navigation.activate(label.annotation_document, destination)
